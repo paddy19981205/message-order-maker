@@ -6,7 +6,7 @@ import { OrderHistory } from "@/components/OrderHistory";
 import { ConfigPanel } from "@/components/ConfigPanel";
 import { DateRangeSelector } from "@/components/DateRangeSelector";
 import { parseOrderData, CustomerOrder, ParseConfig, DEFAULT_CONFIG, DateRangeOverride } from "@/lib/orderParser";
-import { saveOrderSession, getOrderSessions, OrderSession, getSessionCustomers, deleteOrderSession, updateCustomerNotified } from "@/lib/orderStorage";
+import { saveOrderSession, getOrderSessions, OrderSession, getSessionCustomers, deleteOrderSession, updateCustomerStatus, CustomerStatus } from "@/lib/orderStorage";
 import { Package, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +21,7 @@ const Index = () => {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [sessions, setSessions] = useState<OrderSession[]>([]);
+  const [customerStatuses, setCustomerStatuses] = useState<Map<string, CustomerStatus>>(new Map());
   const { toast } = useToast();
 
   // Load sessions on mount
@@ -48,6 +49,11 @@ const Index = () => {
     const results = parseOrderData(rawData, config, dateOverride);
     setCustomers(results);
     setHasProcessed(true);
+    
+    // Initialize all statuses to pending
+    const initialStatuses = new Map<string, CustomerStatus>();
+    results.forEach(c => initialStatuses.set(c.account, 'pending'));
+    setCustomerStatuses(initialStatuses);
 
     // Save to database
     const sessionId = await saveOrderSession(results, dateRangeStr);
@@ -66,11 +72,12 @@ const Index = () => {
     setCustomers([]);
     setHasProcessed(false);
     setCurrentSessionId(null);
+    setCustomerStatuses(new Map());
   };
 
-  const handleNotifiedChange = async (account: string, isNotified: boolean) => {
+  const handleStatusChange = async (account: string, status: CustomerStatus) => {
     if (currentSessionId) {
-      await updateCustomerNotified(currentSessionId, account, isNotified);
+      await updateCustomerStatus(currentSessionId, account, status);
       loadSessions();
     }
   };
@@ -87,7 +94,12 @@ const Index = () => {
       message: c.message || "",
     }));
     
+    // Load statuses
+    const loadedStatuses = new Map<string, CustomerStatus>();
+    customerData.forEach(c => loadedStatuses.set(c.account, c.status));
+    
     setCustomers(loadedCustomers);
+    setCustomerStatuses(loadedStatuses);
     setCurrentSessionId(session.id);
     setHasProcessed(true);
     setShowHistory(false);
@@ -163,7 +175,8 @@ const Index = () => {
             customers={customers} 
             onReset={handleReset}
             sessionId={currentSessionId}
-            onNotifiedChange={handleNotifiedChange}
+            onStatusChange={handleStatusChange}
+            initialStatuses={customerStatuses}
           />
         )}
       </main>

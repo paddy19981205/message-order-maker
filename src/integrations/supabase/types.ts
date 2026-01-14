@@ -24,6 +24,7 @@ export type Database = {
           items_count: number
           message: string | null
           session_id: string
+          status: string
           total: number
         }
         Insert: {
@@ -35,6 +36,7 @@ export type Database = {
           items_count?: number
           message?: string | null
           session_id: string
+          status?: string
           total?: number
         }
         Update: {
@@ -46,6 +48,7 @@ export type Database = {
           items_count?: number
           message?: string | null
           session_id?: string
+          status?: string
           total?: number
         }
         Relationships: [

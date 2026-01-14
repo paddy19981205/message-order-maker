@@ -2,18 +2,25 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
+import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface CustomerCardProps {
   customer: CustomerOrder;
-  isNotified: boolean;
-  onNotifiedChange: (isNotified: boolean) => void;
+  status: CustomerStatus;
+  onStatusChange: (status: CustomerStatus) => void;
 }
 
-export function CustomerCard({ customer, isNotified, onNotifiedChange }: CustomerCardProps) {
+export function CustomerCard({ customer, status, onStatusChange }: CustomerCardProps) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -27,28 +34,39 @@ export function CustomerCard({ customer, isNotified, onNotifiedChange }: Custome
     }
   };
 
+  const currentStatusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
+  const isCompleted = status !== 'pending';
+
   return (
     <Card className={cn(
       "border-2 shadow-sm hover:shadow-md transition-all",
-      isNotified && "opacity-60 bg-muted/50"
+      isCompleted && "opacity-70"
     )}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">
-            {/* Checkbox */}
+            {/* Status selector */}
             <div className="pt-1">
-              <Checkbox
-                id={`notified-${customer.account}`}
-                checked={isNotified}
-                onCheckedChange={(checked) => onNotifiedChange(checked === true)}
-                className="h-5 w-5 border-2"
-              />
+              <Select value={status} onValueChange={(val) => onStatusChange(val as CustomerStatus)}>
+                <SelectTrigger className="w-[130px] h-8 border-2 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPTIONS.map(option => (
+                    <SelectItem key={option.value} value={option.value}>
+                      <span className={cn("px-2 py-0.5 rounded text-xs font-medium", option.color)}>
+                        {option.label}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             
             <div className="space-y-1">
               <CardTitle className={cn(
                 "text-lg font-bold font-mono",
-                isNotified && "line-through text-muted-foreground"
+                isCompleted && status !== 'notified' && "text-muted-foreground"
               )}>
                 {customer.account}
               </CardTitle>
@@ -59,11 +77,9 @@ export function CustomerCard({ customer, isNotified, onNotifiedChange }: Custome
                 <Badge variant="outline" className="border-2">
                   {customer.items.length} 件商品
                 </Badge>
-                {isNotified && (
-                  <Badge className="bg-primary/20 text-primary border border-primary/30">
-                    已通知
-                  </Badge>
-                )}
+                <Badge className={cn("border", currentStatusOption.color)}>
+                  {currentStatusOption.label}
+                </Badge>
               </div>
             </div>
           </div>

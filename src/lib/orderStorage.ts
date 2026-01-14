@@ -1,6 +1,16 @@
 import { supabase } from "@/integrations/supabase/client";
 import { CustomerOrder } from "@/lib/orderParser";
 
+export type CustomerStatus = 'pending' | 'notified' | 'not_found' | 'issue' | 'skipped';
+
+export const STATUS_OPTIONS: { value: CustomerStatus; label: string; color: string }[] = [
+  { value: 'pending', label: '待處理', color: 'bg-muted text-muted-foreground' },
+  { value: 'notified', label: '已通知', color: 'bg-primary/20 text-primary' },
+  { value: 'not_found', label: '找不到用戶', color: 'bg-destructive/20 text-destructive' },
+  { value: 'issue', label: '有問題', color: 'bg-orange-500/20 text-orange-600' },
+  { value: 'skipped', label: '跳過', color: 'bg-muted text-muted-foreground' },
+];
+
 export interface OrderSession {
   id: string;
   created_at: string;
@@ -20,6 +30,7 @@ export interface OrderCustomer {
   total: number;
   message: string | null;
   is_notified: boolean;
+  status: CustomerStatus;
   created_at: string;
 }
 
@@ -57,6 +68,7 @@ export async function saveOrderSession(
     total: c.total,
     message: c.message,
     is_notified: false,
+    status: 'pending' as CustomerStatus,
   }));
 
   const { error: customersError } = await supabase
@@ -70,30 +82,32 @@ export async function saveOrderSession(
   return session.id;
 }
 
-export async function updateCustomerNotified(
+export async function updateCustomerStatus(
   sessionId: string,
   account: string,
-  isNotified: boolean
+  status: CustomerStatus
 ): Promise<void> {
+  const isNotified = status === 'notified';
+  
   const { error } = await supabase
     .from('order_customers')
-    .update({ is_notified: isNotified })
+    .update({ status, is_notified: isNotified })
     .eq('session_id', sessionId)
     .eq('account', account);
 
   if (error) {
-    console.error('Failed to update customer notified status:', error);
+    console.error('Failed to update customer status:', error);
     return;
   }
 
   // Update session notified count
   const { data: customers } = await supabase
     .from('order_customers')
-    .select('is_notified')
+    .select('status')
     .eq('session_id', sessionId);
 
   if (customers) {
-    const notifiedCount = customers.filter(c => c.is_notified).length;
+    const notifiedCount = customers.filter(c => c.status === 'notified').length;
     await supabase
       .from('order_sessions')
       .update({ notified_count: notifiedCount })
@@ -127,7 +141,10 @@ export async function getSessionCustomers(sessionId: string): Promise<OrderCusto
     return [];
   }
 
-  return data || [];
+  return (data || []).map(c => ({
+    ...c,
+    status: (c.status as CustomerStatus) || 'pending',
+  }));
 }
 
 export async function deleteOrderSession(sessionId: string): Promise<boolean> {
