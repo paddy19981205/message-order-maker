@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { OrderInput } from "@/components/OrderInput";
 import { OrderResults } from "@/components/OrderResults";
+import { OrderHistory } from "@/components/OrderHistory";
 import { ConfigPanel } from "@/components/ConfigPanel";
 import { DateRangeSelector } from "@/components/DateRangeSelector";
 import { parseOrderData, CustomerOrder, ParseConfig, DEFAULT_CONFIG, DateRangeOverride } from "@/lib/orderParser";
-import { Package } from "lucide-react";
+import { saveOrderSession, getOrderSessions, OrderSession, getSessionCustomers, deleteOrderSession, updateCustomerNotified } from "@/lib/orderStorage";
+import { Package, History } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
   const [rawData, setRawData] = useState("");
@@ -14,26 +18,89 @@ const Index = () => {
   const [hasProcessed, setHasProcessed] = useState(false);
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [sessions, setSessions] = useState<OrderSession[]>([]);
+  const { toast } = useToast();
 
-  const handleProcess = () => {
+  // Load sessions on mount
+  useEffect(() => {
+    loadSessions();
+  }, []);
+
+  const loadSessions = async () => {
+    const data = await getOrderSessions();
+    setSessions(data);
+  };
+
+  const handleProcess = async () => {
     let dateOverride: DateRangeOverride | undefined;
+    let dateRangeStr = "";
     
     if (startDate && endDate) {
       dateOverride = {
         startDate: format(startDate, "MMdd"),
         endDate: format(endDate, "MMdd"),
       };
+      dateRangeStr = `${format(startDate, "MMdd")}~${format(endDate, "MMdd")}`;
     }
     
     const results = parseOrderData(rawData, config, dateOverride);
     setCustomers(results);
     setHasProcessed(true);
+
+    // Save to database
+    const sessionId = await saveOrderSession(results, dateRangeStr);
+    if (sessionId) {
+      setCurrentSessionId(sessionId);
+      toast({
+        title: "訂單已儲存",
+        description: `成功處理 ${results.length} 位客戶的訂單`,
+      });
+      loadSessions();
+    }
   };
 
   const handleReset = () => {
     setRawData("");
     setCustomers([]);
     setHasProcessed(false);
+    setCurrentSessionId(null);
+  };
+
+  const handleNotifiedChange = async (account: string, isNotified: boolean) => {
+    if (currentSessionId) {
+      await updateCustomerNotified(currentSessionId, account, isNotified);
+      loadSessions();
+    }
+  };
+
+  const handleLoadSession = async (session: OrderSession) => {
+    const customerData = await getSessionCustomers(session.id);
+    
+    // Convert to CustomerOrder format for display
+    const loadedCustomers: CustomerOrder[] = customerData.map(c => ({
+      account: c.account,
+      dateRange: c.date_range || "",
+      items: [], // We don't store individual items
+      total: c.total,
+      message: c.message || "",
+    }));
+    
+    setCustomers(loadedCustomers);
+    setCurrentSessionId(session.id);
+    setHasProcessed(true);
+    setShowHistory(false);
+  };
+
+  const handleDeleteSession = async (sessionId: string) => {
+    const success = await deleteOrderSession(sessionId);
+    if (success) {
+      toast({
+        title: "已刪除記錄",
+      });
+      loadSessions();
+    }
   };
 
   return (
@@ -41,25 +108,42 @@ const Index = () => {
       {/* Header */}
       <header className="border-b-2 bg-secondary">
         <div className="container py-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 border-2 bg-primary text-primary-foreground">
-              <Package className="h-6 w-6" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 border-2 bg-primary text-primary-foreground">
+                <Package className="h-6 w-6" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold uppercase tracking-wide">
+                  訂單整理工具
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  將訂單資料轉換為客戶通知訊息
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold uppercase tracking-wide">
-                訂單整理工具
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                將訂單資料轉換為客戶通知訊息
-              </p>
-            </div>
+            <Button
+              variant="outline"
+              className="border-2"
+              onClick={() => setShowHistory(!showHistory)}
+            >
+              <History className="mr-2 h-4 w-4" />
+              歷史記錄 ({sessions.length})
+            </Button>
           </div>
         </div>
       </header>
 
       {/* Main content */}
       <main className="container py-8">
-        {!hasProcessed ? (
+        {showHistory ? (
+          <OrderHistory
+            sessions={sessions}
+            onLoadSession={handleLoadSession}
+            onDeleteSession={handleDeleteSession}
+            onClose={() => setShowHistory(false)}
+          />
+        ) : !hasProcessed ? (
           <div className="max-w-2xl mx-auto space-y-6">
             <OrderInput
               value={rawData}
@@ -75,7 +159,12 @@ const Index = () => {
             <ConfigPanel config={config} onChange={setConfig} />
           </div>
         ) : (
-          <OrderResults customers={customers} onReset={handleReset} />
+          <OrderResults 
+            customers={customers} 
+            onReset={handleReset}
+            sessionId={currentSessionId}
+            onNotifiedChange={handleNotifiedChange}
+          />
         )}
       </main>
 

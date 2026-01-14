@@ -14,7 +14,80 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      order_customers: {
+        Row: {
+          account: string
+          created_at: string
+          date_range: string | null
+          id: string
+          is_notified: boolean
+          items_count: number
+          message: string | null
+          session_id: string
+          total: number
+        }
+        Insert: {
+          account: string
+          created_at?: string
+          date_range?: string | null
+          id?: string
+          is_notified?: boolean
+          items_count?: number
+          message?: string | null
+          session_id: string
+          total?: number
+        }
+        Update: {
+          account?: string
+          created_at?: string
+          date_range?: string | null
+          id?: string
+          is_notified?: boolean
+          items_count?: number
+          message?: string | null
+          session_id?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_customers_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "order_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_sessions: {
+        Row: {
+          created_at: string
+          date_range: string | null
+          id: string
+          notified_count: number
+          total_amount: number
+          total_customers: number
+          total_items: number
+        }
+        Insert: {
+          created_at?: string
+          date_range?: string | null
+          id?: string
+          notified_count?: number
+          total_amount?: number
+          total_customers?: number
+          total_items?: number
+        }
+        Update: {
+          created_at?: string
+          date_range?: string | null
+          id?: string
+          notified_count?: number
+          total_amount?: number
+          total_customers?: number
+          total_items?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

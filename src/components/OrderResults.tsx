@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
@@ -7,16 +7,18 @@ import { Download, RotateCcw } from "lucide-react";
 interface OrderResultsProps {
   customers: CustomerOrder[];
   onReset: () => void;
+  sessionId?: string | null;
+  onNotifiedChange?: (account: string, isNotified: boolean) => void;
 }
 
-export function OrderResults({ customers, onReset }: OrderResultsProps) {
+export function OrderResults({ customers, onReset, sessionId, onNotifiedChange }: OrderResultsProps) {
   const [notifiedAccounts, setNotifiedAccounts] = useState<Set<string>>(new Set());
   
   const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
   const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
   const notifiedCount = notifiedAccounts.size;
 
-  const handleNotifiedChange = (account: string, isNotified: boolean) => {
+  const handleNotifiedChange = async (account: string, isNotified: boolean) => {
     setNotifiedAccounts(prev => {
       const next = new Set(prev);
       if (isNotified) {
@@ -26,6 +28,11 @@ export function OrderResults({ customers, onReset }: OrderResultsProps) {
       }
       return next;
     });
+
+    // Persist to database
+    if (onNotifiedChange) {
+      onNotifiedChange(account, isNotified);
+    }
   };
 
   const exportAll = () => {
