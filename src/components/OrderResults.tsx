@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
@@ -9,8 +10,23 @@ interface OrderResultsProps {
 }
 
 export function OrderResults({ customers, onReset }: OrderResultsProps) {
+  const [notifiedAccounts, setNotifiedAccounts] = useState<Set<string>>(new Set());
+  
   const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
   const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
+  const notifiedCount = notifiedAccounts.size;
+
+  const handleNotifiedChange = (account: string, isNotified: boolean) => {
+    setNotifiedAccounts(prev => {
+      const next = new Set(prev);
+      if (isNotified) {
+        next.add(account);
+      } else {
+        next.delete(account);
+      }
+      return next;
+    });
+  };
 
   const exportAll = () => {
     const allMessages = customers
@@ -30,7 +46,7 @@ export function OrderResults({ customers, onReset }: OrderResultsProps) {
     <div className="space-y-6">
       {/* Summary stats */}
       <div className="border-2 p-6 bg-secondary">
-        <div className="grid grid-cols-3 gap-4 text-center">
+        <div className="grid grid-cols-4 gap-4 text-center">
           <div>
             <p className="text-3xl font-bold font-mono">{customers.length}</p>
             <p className="text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
@@ -42,6 +58,10 @@ export function OrderResults({ customers, onReset }: OrderResultsProps) {
           <div>
             <p className="text-3xl font-bold font-mono">${formatCurrency(totalAmount)}</p>
             <p className="text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
+          </div>
+          <div>
+            <p className="text-3xl font-bold font-mono text-primary">{notifiedCount}/{customers.length}</p>
+            <p className="text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
           </div>
         </div>
       </div>
@@ -66,10 +86,15 @@ export function OrderResults({ customers, onReset }: OrderResultsProps) {
         </Button>
       </div>
 
-      {/* Customer cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Customer cards - single column */}
+      <div className="grid gap-4">
         {customers.map((customer) => (
-          <CustomerCard key={customer.account} customer={customer} />
+          <CustomerCard 
+            key={customer.account} 
+            customer={customer}
+            isNotified={notifiedAccounts.has(customer.account)}
+            onNotifiedChange={(isNotified) => handleNotifiedChange(customer.account, isNotified)}
+          />
         ))}
       </div>
     </div>

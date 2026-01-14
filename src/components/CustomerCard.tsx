@@ -2,14 +2,18 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
+import { cn } from "@/lib/utils";
 
 interface CustomerCardProps {
   customer: CustomerOrder;
+  isNotified: boolean;
+  onNotifiedChange: (isNotified: boolean) => void;
 }
 
-export function CustomerCard({ customer }: CustomerCardProps) {
+export function CustomerCard({ customer, isNotified, onNotifiedChange }: CustomerCardProps) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -24,20 +28,43 @@ export function CustomerCard({ customer }: CustomerCardProps) {
   };
 
   return (
-    <Card className="border-2 shadow-sm hover:shadow-md transition-shadow">
+    <Card className={cn(
+      "border-2 shadow-sm hover:shadow-md transition-all",
+      isNotified && "opacity-60 bg-muted/50"
+    )}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="text-lg font-bold font-mono">
-              {customer.account}
-            </CardTitle>
-            <div className="flex gap-2 flex-wrap">
-              <Badge variant="secondary" className="border font-mono">
-                {customer.dateRange}
-              </Badge>
-              <Badge variant="outline" className="border-2">
-                {customer.items.length} 件商品
-              </Badge>
+          <div className="flex items-start gap-4">
+            {/* Checkbox */}
+            <div className="pt-1">
+              <Checkbox
+                id={`notified-${customer.account}`}
+                checked={isNotified}
+                onCheckedChange={(checked) => onNotifiedChange(checked === true)}
+                className="h-5 w-5 border-2"
+              />
+            </div>
+            
+            <div className="space-y-1">
+              <CardTitle className={cn(
+                "text-lg font-bold font-mono",
+                isNotified && "line-through text-muted-foreground"
+              )}>
+                {customer.account}
+              </CardTitle>
+              <div className="flex gap-2 flex-wrap">
+                <Badge variant="secondary" className="border font-mono">
+                  {customer.dateRange}
+                </Badge>
+                <Badge variant="outline" className="border-2">
+                  {customer.items.length} 件商品
+                </Badge>
+                {isNotified && (
+                  <Badge className="bg-primary/20 text-primary border border-primary/30">
+                    已通知
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
           <div className="text-right">
