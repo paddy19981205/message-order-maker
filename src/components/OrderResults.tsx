@@ -3,35 +3,48 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Download, RotateCcw } from "lucide-react";
+import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 
 interface OrderResultsProps {
   customers: CustomerOrder[];
   onReset: () => void;
   sessionId?: string | null;
-  onNotifiedChange?: (account: string, isNotified: boolean) => void;
+  onStatusChange?: (account: string, status: CustomerStatus) => void;
+  initialStatuses?: Map<string, CustomerStatus>;
 }
 
-export function OrderResults({ customers, onReset, sessionId, onNotifiedChange }: OrderResultsProps) {
-  const [notifiedAccounts, setNotifiedAccounts] = useState<Set<string>>(new Set());
+export function OrderResults({ 
+  customers, 
+  onReset, 
+  sessionId, 
+  onStatusChange,
+  initialStatuses = new Map()
+}: OrderResultsProps) {
+  const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(initialStatuses);
   
+  useEffect(() => {
+    setStatuses(initialStatuses);
+  }, [initialStatuses]);
+
   const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
   const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
-  const notifiedCount = notifiedAccounts.size;
+  
+  // Count by status
+  const statusCounts = STATUS_OPTIONS.reduce((acc, option) => {
+    acc[option.value] = Array.from(statuses.values()).filter(s => s === option.value).length;
+    return acc;
+  }, {} as Record<CustomerStatus, number>);
 
-  const handleNotifiedChange = async (account: string, isNotified: boolean) => {
-    setNotifiedAccounts(prev => {
-      const next = new Set(prev);
-      if (isNotified) {
-        next.add(account);
-      } else {
-        next.delete(account);
-      }
+  const handleStatusChange = async (account: string, status: CustomerStatus) => {
+    setStatuses(prev => {
+      const next = new Map(prev);
+      next.set(account, status);
       return next;
     });
 
     // Persist to database
-    if (onNotifiedChange) {
-      onNotifiedChange(account, isNotified);
+    if (onStatusChange) {
+      onStatusChange(account, status);
     }
   };
 
@@ -53,7 +66,7 @@ export function OrderResults({ customers, onReset, sessionId, onNotifiedChange }
     <div className="space-y-6">
       {/* Summary stats */}
       <div className="border-2 p-6 bg-secondary">
-        <div className="grid grid-cols-4 gap-4 text-center">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           <div>
             <p className="text-3xl font-bold font-mono">{customers.length}</p>
             <p className="text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
@@ -67,9 +80,21 @@ export function OrderResults({ customers, onReset, sessionId, onNotifiedChange }
             <p className="text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
           </div>
           <div>
-            <p className="text-3xl font-bold font-mono text-primary">{notifiedCount}/{customers.length}</p>
+            <p className="text-3xl font-bold font-mono text-primary">
+              {statusCounts.notified || 0}/{customers.length}
+            </p>
             <p className="text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
           </div>
+        </div>
+        
+        {/* Status breakdown */}
+        <div className="mt-4 pt-4 border-t flex flex-wrap gap-3 justify-center">
+          {STATUS_OPTIONS.map(option => (
+            <div key={option.value} className={`px-3 py-1 rounded border ${option.color}`}>
+              <span className="font-mono font-bold">{statusCounts[option.value] || 0}</span>
+              <span className="ml-1 text-sm">{option.label}</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -99,8 +124,8 @@ export function OrderResults({ customers, onReset, sessionId, onNotifiedChange }
           <CustomerCard 
             key={customer.account} 
             customer={customer}
-            isNotified={notifiedAccounts.has(customer.account)}
-            onNotifiedChange={(isNotified) => handleNotifiedChange(customer.account, isNotified)}
+            status={statuses.get(customer.account) || 'pending'}
+            onStatusChange={(status) => handleStatusChange(customer.account, status)}
           />
         ))}
       </div>
