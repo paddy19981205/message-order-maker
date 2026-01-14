@@ -30,24 +30,161 @@ export const DEFAULT_CONFIG: ParseConfig = {
   totalTemplate: 'NT {總金額} 元，請盡快結帳以便出貨',
 };
 
-export function parseOrderData(rawData: string, config: ParseConfig = DEFAULT_CONFIG): CustomerOrder[] {
-  const lines = rawData.trim().split('\n');
+interface ExtractedTemplate {
+  fullTemplate: string;
+  datePattern: string | null; // The original date range like "0112~0113"
+}
+
+/**
+ * Parse TSV/CSV that may contain quoted multi-line fields
+ * Returns an array of fields for each line, handling quoted content properly
+ */
+function parseLineWithQuotes(rawData: string): { headerFields: string[]; dataLines: string[] } {
+  const lines: string[] = [];
+  let currentLine = '';
+  let inQuotes = false;
   
-  if (lines.length < 2) {
+  for (let i = 0; i < rawData.length; i++) {
+    const char = rawData[i];
+    
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      currentLine += char;
+    } else if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (currentLine.trim()) {
+        lines.push(currentLine);
+      }
+      currentLine = '';
+      // Skip \r\n combination
+      if (char === '\r' && rawData[i + 1] === '\n') {
+        i++;
+      }
+    } else {
+      currentLine += char;
+    }
+  }
+  
+  if (currentLine.trim()) {
+    lines.push(currentLine);
+  }
+  
+  if (lines.length === 0) {
+    return { headerFields: [], dataLines: [] };
+  }
+  
+  // Parse header line with potential quoted fields
+  const headerFields = parseFieldsWithQuotes(lines[0]);
+  const dataLines = lines.slice(1);
+  
+  return { headerFields, dataLines };
+}
+
+/**
+ * Parse a single line into fields, handling quoted content
+ */
+function parseFieldsWithQuotes(line: string): string[] {
+  const fields: string[] = [];
+  let currentField = '';
+  let inQuotes = false;
+  
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        // Escaped quote
+        currentField += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === '\t' && !inQuotes) {
+      fields.push(currentField);
+      currentField = '';
+    } else {
+      currentField += char;
+    }
+  }
+  
+  fields.push(currentField);
+  return fields;
+}
+
+/**
+ * Extract template from the 7th column of header row
+ */
+function extractTemplateFromHeader(headerFields: string[]): ExtractedTemplate | null {
+  if (headerFields.length < 7) {
+    return null;
+  }
+  
+  const templateField = headerFields[6]; // 0-indexed, 7th column
+  
+  if (!templateField || templateField.trim().length < 10) {
+    return null;
+  }
+  
+  // Clean up the template - remove outer quotes if present
+  let template = templateField.trim();
+  if (template.startsWith('"') && template.endsWith('"')) {
+    template = template.slice(1, -1);
+  }
+  
+  // Look for date pattern like "0112~0113" or "0112～0113"
+  const datePatternMatch = template.match(/(\d{4}[~～]\d{4})/);
+  const datePattern = datePatternMatch ? datePatternMatch[1] : null;
+  
+  return {
+    fullTemplate: template,
+    datePattern,
+  };
+}
+
+/**
+ * Apply template with customer-specific replacements
+ */
+function applyTemplate(
+  template: string,
+  account: string,
+  startDate: string,
+  endDate: string,
+  datePattern: string | null
+): string {
+  let result = template;
+  
+  // Replace generic customer placeholder with actual account
+  result = result.replace(/親愛的客人/g, `親愛的${account}`);
+  
+  // Replace date pattern if found
+  if (datePattern) {
+    const newDateRange = startDate === endDate ? startDate : `${startDate}~${endDate}`;
+    result = result.replace(datePattern, newDateRange);
+  }
+  
+  return result;
+}
+
+export function parseOrderData(rawData: string, config: ParseConfig = DEFAULT_CONFIG): CustomerOrder[] {
+  const { headerFields, dataLines } = parseLineWithQuotes(rawData);
+  
+  if (dataLines.length === 0) {
     return [];
   }
 
-  // Skip header line and parse orders
+  // Try to extract template from header
+  const extractedTemplate = extractTemplateFromHeader(headerFields);
+
+  // Parse orders from data lines
   const orders: OrderItem[] = [];
   
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
+  for (const line of dataLines) {
+    const trimmedLine = line.trim();
+    if (!trimmedLine) continue;
 
     // Try tab first, then comma
-    let fields = line.split('\t');
+    let fields = trimmedLine.split('\t');
     if (fields.length < 6) {
-      fields = line.split(',');
+      fields = trimmedLine.split(',');
     }
 
     if (fields.length < 6) continue;
@@ -92,12 +229,6 @@ export function parseOrderData(rawData: string, config: ParseConfig = DEFAULT_CO
     const total = items.reduce((sum, item) => sum + item.price, 0);
     const formattedTotal = total.toLocaleString('en-US');
 
-    // Build greeting
-    const greeting = config.greetingTemplate
-      .replace('{帳號}', account)
-      .replace('{起始日期}', startDate)
-      .replace('{結束日期}', endDate);
-
     // Build order details
     const orderDetails = items
       .map(item => `${item.date}${item.code}${item.name}${item.price}`)
@@ -106,8 +237,27 @@ export function parseOrderData(rawData: string, config: ParseConfig = DEFAULT_CO
     // Build total line
     const totalLine = config.totalTemplate.replace('{總金額}', formattedTotal);
 
-    // Combine message
-    const message = `${greeting}${config.reminderText}\n\n${orderDetails}\n${totalLine}`;
+    let message: string;
+
+    if (extractedTemplate) {
+      // Use extracted template from header
+      const appliedTemplate = applyTemplate(
+        extractedTemplate.fullTemplate,
+        account,
+        startDate,
+        endDate,
+        extractedTemplate.datePattern
+      );
+      message = `${appliedTemplate}\n\n${orderDetails}\n${totalLine}`;
+    } else {
+      // Fallback to config-based template
+      const greeting = config.greetingTemplate
+        .replace('{帳號}', account)
+        .replace('{起始日期}', startDate)
+        .replace('{結束日期}', endDate);
+
+      message = `${greeting}${config.reminderText}\n\n${orderDetails}\n${totalLine}`;
+    }
 
     results.push({
       account,
