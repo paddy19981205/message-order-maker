@@ -23,6 +23,11 @@ export interface ParseConfig {
   totalTemplate: string;
 }
 
+export interface DateRangeOverride {
+  startDate: string; // Format: MMDD e.g. "0112"
+  endDate: string;   // Format: MMDD e.g. "0113"
+}
+
 export const DEFAULT_CONFIG: ParseConfig = {
   datePrefix: '01',
   greetingTemplate: '親愛的{帳號}您好，以上為您 {起始日期}~{結束日期}的得標明細。',
@@ -164,7 +169,11 @@ function applyTemplate(
   return result;
 }
 
-export function parseOrderData(rawData: string, config: ParseConfig = DEFAULT_CONFIG): CustomerOrder[] {
+export function parseOrderData(
+  rawData: string, 
+  config: ParseConfig = DEFAULT_CONFIG,
+  dateRangeOverride?: DateRangeOverride
+): CustomerOrder[] {
   const { headerFields, dataLines } = parseLineWithQuotes(rawData);
   
   if (dataLines.length === 0) {
@@ -218,12 +227,22 @@ export function parseOrderData(rawData: string, config: ParseConfig = DEFAULT_CO
   const results: CustomerOrder[] = [];
   
   for (const [account, items] of grouped) {
-    const dates = items.map(item => item.date).filter(Boolean);
-    const minDate = dates.length > 0 ? Math.min(...dates.map(d => parseInt(d, 10))) : 0;
-    const maxDate = dates.length > 0 ? Math.max(...dates.map(d => parseInt(d, 10))) : 0;
-    
-    const startDate = `${config.datePrefix}${String(minDate).padStart(2, '0')}`;
-    const endDate = `${config.datePrefix}${String(maxDate).padStart(2, '0')}`;
+    // Use override dates if provided, otherwise calculate from data
+    let startDate: string;
+    let endDate: string;
+
+    if (dateRangeOverride) {
+      startDate = dateRangeOverride.startDate;
+      endDate = dateRangeOverride.endDate;
+    } else {
+      const dates = items.map(item => item.date).filter(Boolean);
+      const minDate = dates.length > 0 ? Math.min(...dates.map(d => parseInt(d, 10))) : 0;
+      const maxDate = dates.length > 0 ? Math.max(...dates.map(d => parseInt(d, 10))) : 0;
+      
+      startDate = `${config.datePrefix}${String(minDate).padStart(2, '0')}`;
+      endDate = `${config.datePrefix}${String(maxDate).padStart(2, '0')}`;
+    }
+
     const dateRange = startDate === endDate ? startDate : `${startDate}~${endDate}`;
 
     const total = items.reduce((sum, item) => sum + item.price, 0);

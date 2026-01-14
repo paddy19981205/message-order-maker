@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { format } from "date-fns";
 import { OrderInput } from "@/components/OrderInput";
 import { OrderResults } from "@/components/OrderResults";
 import { ConfigPanel } from "@/components/ConfigPanel";
-import { parseOrderData, CustomerOrder, ParseConfig, DEFAULT_CONFIG } from "@/lib/orderParser";
+import { DateRangeSelector } from "@/components/DateRangeSelector";
+import { parseOrderData, CustomerOrder, ParseConfig, DEFAULT_CONFIG, DateRangeOverride } from "@/lib/orderParser";
 import { Package } from "lucide-react";
 
 const Index = () => {
@@ -10,9 +12,20 @@ const Index = () => {
   const [customers, setCustomers] = useState<CustomerOrder[]>([]);
   const [config, setConfig] = useState<ParseConfig>(DEFAULT_CONFIG);
   const [hasProcessed, setHasProcessed] = useState(false);
+  const [startDate, setStartDate] = useState<Date | undefined>();
+  const [endDate, setEndDate] = useState<Date | undefined>();
 
   const handleProcess = () => {
-    const results = parseOrderData(rawData, config);
+    let dateOverride: DateRangeOverride | undefined;
+    
+    if (startDate && endDate) {
+      dateOverride = {
+        startDate: format(startDate, "MMdd"),
+        endDate: format(endDate, "MMdd"),
+      };
+    }
+    
+    const results = parseOrderData(rawData, config, dateOverride);
     setCustomers(results);
     setHasProcessed(true);
   };
@@ -52,6 +65,12 @@ const Index = () => {
               value={rawData}
               onChange={setRawData}
               onProcess={handleProcess}
+            />
+            <DateRangeSelector
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
             />
             <ConfigPanel config={config} onChange={setConfig} />
           </div>
