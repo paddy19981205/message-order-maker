@@ -37,51 +37,7 @@ export const DEFAULT_CONFIG: ParseConfig = {
 
 interface ExtractedTemplate {
   fullTemplate: string;
-  datePattern: string | null; // The original date range like "0112~0113"
-}
-
-/**
- * Parse TSV/CSV that may contain quoted multi-line fields
- * Returns an array of fields for each line, handling quoted content properly
- */
-function parseLineWithQuotes(rawData: string): { headerFields: string[]; dataLines: string[] } {
-  const lines: string[] = [];
-  let currentLine = '';
-  let inQuotes = false;
-  
-  for (let i = 0; i < rawData.length; i++) {
-    const char = rawData[i];
-    
-    if (char === '"') {
-      inQuotes = !inQuotes;
-      currentLine += char;
-    } else if ((char === '\n' || char === '\r') && !inQuotes) {
-      if (currentLine.trim()) {
-        lines.push(currentLine);
-      }
-      currentLine = '';
-      // Skip \r\n combination
-      if (char === '\r' && rawData[i + 1] === '\n') {
-        i++;
-      }
-    } else {
-      currentLine += char;
-    }
-  }
-  
-  if (currentLine.trim()) {
-    lines.push(currentLine);
-  }
-  
-  if (lines.length === 0) {
-    return { headerFields: [], dataLines: [] };
-  }
-  
-  // Parse header line with potential quoted fields
-  const headerFields = parseFieldsWithQuotes(lines[0]);
-  const dataLines = lines.slice(1);
-  
-  return { headerFields, dataLines };
+  datePattern: string | null;
 }
 
 /**
@@ -116,6 +72,88 @@ function parseFieldsWithQuotes(line: string): string[] {
 }
 
 /**
+ * Parse TSV/CSV that may contain quoted multi-line fields
+ * Properly handles multi-line quoted content in header
+ */
+function parseRawData(rawData: string): { headerFields: string[]; dataLines: string[][] } {
+  // First, split by lines while respecting quotes
+  const allRecords: string[][] = [];
+  let currentRecord: string[] = [];
+  let currentField = '';
+  let inQuotes = false;
+  
+  for (let i = 0; i < rawData.length; i++) {
+    const char = rawData[i];
+    
+    if (char === '"') {
+      if (inQuotes && rawData[i + 1] === '"') {
+        // Escaped quote
+        currentField += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === '\t' && !inQuotes) {
+      currentRecord.push(currentField);
+      currentField = '';
+    } else if ((char === '\n' || char === '\r') && !inQuotes) {
+      // End of record
+      currentRecord.push(currentField);
+      if (currentRecord.some(f => f.trim())) {
+        allRecords.push(currentRecord);
+      }
+      currentRecord = [];
+      currentField = '';
+      // Skip \r\n combination
+      if (char === '\r' && rawData[i + 1] === '\n') {
+        i++;
+      }
+    } else {
+      currentField += char;
+    }
+  }
+  
+  // Don't forget the last record
+  currentRecord.push(currentField);
+  if (currentRecord.some(f => f.trim())) {
+    allRecords.push(currentRecord);
+  }
+  
+  if (allRecords.length === 0) {
+    return { headerFields: [], dataLines: [] };
+  }
+  
+  // First record is header
+  const headerFields = allRecords[0].map(f => f.trim());
+  const dataLines = allRecords.slice(1);
+  
+  return { headerFields, dataLines };
+}
+
+/**
+ * Check if a record looks like an order (has account pattern and numeric price)
+ */
+function isValidOrderRecord(fields: string[]): boolean {
+  if (fields.length < 6) return false;
+  
+  const account = fields[0]?.trim();
+  const priceStr = fields[5]?.trim();
+  
+  // Must have account
+  if (!account || account.length === 0) return false;
+  
+  // Skip header row (check for common header names)
+  const lowerAccount = account.toLowerCase();
+  if (lowerAccount === '帳號' || lowerAccount === 'account') return false;
+  
+  // Price must be numeric
+  const price = parseInt(priceStr || '0', 10);
+  if (isNaN(price)) return false;
+  
+  return true;
+}
+
+/**
  * Extract template from the 7th column of header row
  */
 function extractTemplateFromHeader(headerFields: string[]): ExtractedTemplate | null {
@@ -123,17 +161,14 @@ function extractTemplateFromHeader(headerFields: string[]): ExtractedTemplate | 
     return null;
   }
   
-  const templateField = headerFields[6]; // 0-indexed, 7th column
+  const templateField = headerFields[6];
   
   if (!templateField || templateField.trim().length < 10) {
     return null;
   }
   
-  // Clean up the template - remove outer quotes if present
+  // Clean up the template
   let template = templateField.trim();
-  if (template.startsWith('"') && template.endsWith('"')) {
-    template = template.slice(1, -1);
-  }
   
   // Look for date pattern like "0112~0113" or "0112～0113"
   const datePatternMatch = template.match(/(\d{4}[~～]\d{4})/);
@@ -174,7 +209,10 @@ export function parseOrderData(
   config: ParseConfig = DEFAULT_CONFIG,
   dateRangeOverride?: DateRangeOverride
 ): CustomerOrder[] {
-  const { headerFields, dataLines } = parseLineWithQuotes(rawData);
+  const { headerFields, dataLines } = parseRawData(rawData);
+  
+  console.log('[OrderParser] Header fields:', headerFields.length);
+  console.log('[OrderParser] Data lines:', dataLines.length);
   
   if (dataLines.length === 0) {
     return [];
@@ -182,27 +220,20 @@ export function parseOrderData(
 
   // Try to extract template from header
   const extractedTemplate = extractTemplateFromHeader(headerFields);
+  console.log('[OrderParser] Extracted template:', extractedTemplate ? 'yes' : 'no');
 
   // Parse orders from data lines
   const orders: OrderItem[] = [];
+  let skippedCount = 0;
   
-  for (const line of dataLines) {
-    const trimmedLine = line.trim();
-    if (!trimmedLine) continue;
-
-    // Try tab first, then comma
-    let fields = trimmedLine.split('\t');
-    if (fields.length < 6) {
-      fields = trimmedLine.split(',');
+  for (const fields of dataLines) {
+    if (!isValidOrderRecord(fields)) {
+      skippedCount++;
+      continue;
     }
-
-    if (fields.length < 6) continue;
 
     const account = fields[0]?.trim();
     const price = parseInt(fields[5]?.trim() || '0', 10);
-
-    // Skip invalid rows
-    if (!account || isNaN(price)) continue;
 
     orders.push({
       account,
@@ -215,6 +246,8 @@ export function parseOrderData(
     });
   }
 
+  console.log('[OrderParser] Valid orders:', orders.length, ', Skipped:', skippedCount);
+
   // Group by account
   const grouped = new Map<string, OrderItem[]>();
   for (const order of orders) {
@@ -222,6 +255,8 @@ export function parseOrderData(
     existing.push(order);
     grouped.set(order.account, existing);
   }
+
+  console.log('[OrderParser] Unique customers:', grouped.size);
 
   // Generate messages for each customer
   const results: CustomerOrder[] = [];
