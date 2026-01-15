@@ -47,6 +47,29 @@ export function OrderResults({
     }
   };
 
+  const handleCopyComplete = (currentAccount: string) => {
+    // 使用新的 statuses（剛處理的會被標記為 notified）
+    const remainingPending = customers.filter(
+      c => c.account !== currentAccount && 
+           (statuses.get(c.account) || 'pending') === 'pending'
+    );
+    
+    if (remainingPending.length === 0) {
+      toast.success('🎉 所有客戶都已通知完成！', { duration: 3000 });
+      return;
+    }
+    
+    const nextPending = remainingPending[0];
+    const cardElement = cardRefs.current.get(nextPending.account);
+    
+    if (cardElement) {
+      setTimeout(() => {
+        cardElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast.success(`已複製！跳至 ${nextPending.account}（剩餘 ${remainingPending.length} 位）`, { duration: 1500 });
+      }, 200);
+    }
+  };
+
   const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
   const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
   
@@ -160,6 +183,7 @@ export function OrderResults({
               customer={customer}
               status={statuses.get(customer.account) || 'pending'}
               onStatusChange={(status) => handleStatusChange(customer.account, status)}
+              onCopyComplete={() => handleCopyComplete(customer.account)}
             />
           </div>
         ))}

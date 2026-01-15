@@ -19,9 +19,10 @@ interface CustomerCardProps {
   customer: CustomerOrder;
   status: CustomerStatus;
   onStatusChange: (status: CustomerStatus) => void;
+  onCopyComplete?: () => void;
 }
 
-export function CustomerCard({ customer, status, onStatusChange }: CustomerCardProps) {
+export function CustomerCard({ customer, status, onStatusChange, onCopyComplete }: CustomerCardProps) {
   const [copied, setCopied] = useState(false);
   const [accountCopied, setAccountCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -32,10 +33,10 @@ export function CustomerCard({ customer, status, onStatusChange }: CustomerCardP
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       
-      // 如果目前是待處理狀態，自動標記為已通知
+      // 如果目前是待處理狀態，自動標記為已通知並跳到下一位
       if (status === 'pending') {
         onStatusChange('notified');
-        toast.success('已複製訊息並標記為已通知');
+        onCopyComplete?.();
       } else {
         toast.success('已複製通知訊息');
       }
