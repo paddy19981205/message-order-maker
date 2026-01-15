@@ -140,9 +140,9 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
           </button>
           
           {expanded && (
-            <div className="mt-2 p-3 bg-muted border-2 font-mono text-sm space-y-1">
+            <div className="mt-2 p-3 bg-secondary border-2 font-mono text-sm space-y-1">
               {customer.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between gap-4">
+                <div key={idx} className="flex justify-between gap-4 text-foreground">
                   <span className="truncate">
                     {item.date}{item.code} {item.name}
                   </span>
