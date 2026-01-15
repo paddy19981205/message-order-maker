@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { toast } from "sonner";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { cn } from "@/lib/utils";
@@ -30,8 +31,17 @@ export function CustomerCard({ customer, status, onStatusChange }: CustomerCardP
       await navigator.clipboard.writeText(customer.message);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      
+      // 如果目前是待處理狀態，自動標記為已通知
+      if (status === 'pending') {
+        onStatusChange('notified');
+        toast.success('已複製訊息並標記為已通知');
+      } else {
+        toast.success('已複製通知訊息');
+      }
     } catch (err) {
       console.error('Failed to copy:', err);
+      toast.error('複製失敗');
     }
   };
 
