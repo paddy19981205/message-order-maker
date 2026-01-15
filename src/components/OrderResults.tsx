@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
-import { Download, RotateCcw } from "lucide-react";
+import { Download, RotateCcw, ChevronDown } from "lucide-react";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
+import { toast } from "sonner";
 
 interface OrderResultsProps {
   customers: CustomerOrder[];
@@ -21,10 +22,30 @@ export function OrderResults({
   initialStatuses = new Map()
 }: OrderResultsProps) {
   const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(initialStatuses);
+  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   
   useEffect(() => {
     setStatuses(initialStatuses);
   }, [initialStatuses]);
+
+  const scrollToNextPending = () => {
+    const pendingCustomers = customers.filter(
+      c => (statuses.get(c.account) || 'pending') === 'pending'
+    );
+    
+    if (pendingCustomers.length === 0) {
+      toast.info('所有客戶都已處理完成！');
+      return;
+    }
+    
+    const firstPending = pendingCustomers[0];
+    const cardElement = cardRefs.current.get(firstPending.account);
+    
+    if (cardElement) {
+      cardElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast.success(`跳至 ${firstPending.account}（剩餘 ${pendingCustomers.length} 位待處理）`);
+    }
+  };
 
   const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
   const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
@@ -99,7 +120,7 @@ export function OrderResults({
       </div>
 
       {/* Actions */}
-      <div className="flex gap-3">
+      <div className="flex gap-3 flex-wrap">
         <Button 
           variant="outline" 
           onClick={onReset}
@@ -116,17 +137,31 @@ export function OrderResults({
           <Download className="mr-2 h-4 w-4" />
           匯出全部
         </Button>
+        <Button 
+          onClick={scrollToNextPending}
+          className="border-2"
+          disabled={(statusCounts.pending || 0) === 0}
+        >
+          <ChevronDown className="mr-2 h-4 w-4" />
+          下一位待處理 ({statusCounts.pending || 0})
+        </Button>
       </div>
 
       {/* Customer cards - single column */}
       <div className="grid gap-4">
         {customers.map((customer) => (
-          <CustomerCard 
-            key={customer.account} 
-            customer={customer}
-            status={statuses.get(customer.account) || 'pending'}
-            onStatusChange={(status) => handleStatusChange(customer.account, status)}
-          />
+          <div 
+            key={customer.account}
+            ref={(el) => {
+              if (el) cardRefs.current.set(customer.account, el);
+            }}
+          >
+            <CustomerCard 
+              customer={customer}
+              status={statuses.get(customer.account) || 'pending'}
+              onStatusChange={(status) => handleStatusChange(customer.account, status)}
+            />
+          </div>
         ))}
       </div>
     </div>
