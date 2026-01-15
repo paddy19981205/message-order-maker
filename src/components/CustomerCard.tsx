@@ -22,6 +22,7 @@ interface CustomerCardProps {
 
 export function CustomerCard({ customer, status, onStatusChange }: CustomerCardProps) {
   const [copied, setCopied] = useState(false);
+  const [accountCopied, setAccountCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   const copyToClipboard = async () => {
@@ -31,6 +32,16 @@ export function CustomerCard({ customer, status, onStatusChange }: CustomerCardP
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy:', err);
+    }
+  };
+
+  const copyAccount = async () => {
+    try {
+      await navigator.clipboard.writeText(customer.account);
+      setAccountCopied(true);
+      setTimeout(() => setAccountCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy account:', err);
     }
   };
 
@@ -64,12 +75,26 @@ export function CustomerCard({ customer, status, onStatusChange }: CustomerCardP
             </div>
             
             <div className="space-y-1">
-              <CardTitle className={cn(
-                "text-lg font-bold font-mono",
-                isCompleted && status !== 'notified' && "text-muted-foreground"
-              )}>
-                {customer.account}
-              </CardTitle>
+              <div className="flex items-center gap-2">
+                <CardTitle className={cn(
+                  "text-lg font-bold font-mono",
+                  isCompleted && status !== 'notified' && "text-muted-foreground"
+                )}>
+                  {customer.account}
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={copyAccount}
+                >
+                  {accountCopied ? (
+                    <Check className="h-3 w-3 text-green-600" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-muted-foreground" />
+                  )}
+                </Button>
+              </div>
               <div className="flex gap-2 flex-wrap">
                 <Badge variant="secondary" className="border font-mono">
                   {customer.dateRange}
