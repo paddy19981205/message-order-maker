@@ -328,3 +328,31 @@ export function parseOrderData(
 export function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-US');
 }
+
+// Parse items from message text (for loading from history)
+export function parseItemsFromMessage(message: string): OrderItem[] {
+  const items: OrderItem[] = [];
+  const lines = message.split('\n');
+  
+  // 商品明細格式：日期(4碼) + 編號 + 品名 + 金額
+  // 例如：0112A商品名稱100
+  const itemPattern = /^(\d{4})([A-Za-z0-9]*)(.+?)(\d+)$/;
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const match = trimmed.match(itemPattern);
+    if (match) {
+      items.push({
+        account: '',
+        carNo: '',
+        date: match[1],
+        code: match[2],
+        name: match[3].trim(),
+        price: parseInt(match[4], 10),
+        remark: '',
+      });
+    }
+  }
+  
+  return items;
+}

@@ -140,15 +140,21 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
           </button>
           
           {expanded && (
-            <div className="mt-2 p-3 bg-secondary border-2 font-mono text-sm space-y-1">
-              {customer.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between gap-4 text-foreground">
-                  <span className="truncate">
-                    {item.date}{item.code} {item.name}
-                  </span>
-                  <span className="font-bold shrink-0">${item.price}</span>
+            <div className="mt-2 p-3 bg-zinc-100 dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-600 rounded font-mono text-sm space-y-1">
+              {customer.items.length === 0 ? (
+                <div className="text-zinc-500 text-center py-2">
+                  此訂單無儲存明細
                 </div>
-              ))}
+              ) : (
+                customer.items.map((item, idx) => (
+                  <div key={idx} className="flex justify-between gap-4 text-zinc-800 dark:text-zinc-200">
+                    <span className="truncate">
+                      {item.date}{item.code} {item.name}
+                    </span>
+                    <span className="font-bold shrink-0">${item.price}</span>
+                  </div>
+                ))
+              )}
             </div>
           )}
         </div>

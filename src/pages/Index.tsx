@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { parseItemsFromMessage } from "@/lib/orderParser";
 import { format } from "date-fns";
 import { OrderInput } from "@/components/OrderInput";
 import { OrderResults } from "@/components/OrderResults";
@@ -89,7 +90,7 @@ const Index = () => {
     const loadedCustomers: CustomerOrder[] = customerData.map(c => ({
       account: c.account,
       dateRange: c.date_range || "",
-      items: [], // We don't store individual items
+      items: parseItemsFromMessage(c.message || ""), // Parse items from message
       total: c.total,
       message: c.message || "",
     }));
