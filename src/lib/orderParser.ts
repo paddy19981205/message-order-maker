@@ -334,9 +334,9 @@ export function parseItemsFromMessage(message: string): OrderItem[] {
   const items: OrderItem[] = [];
   const lines = message.split('\n');
   
-  // 商品明細格式：日期(4碼) + 編號 + 品名 + 金額
-  // 例如：0112A商品名稱100
-  const itemPattern = /^(\d{4})([A-Za-z0-9]*)(.+?)(\d+)$/;
+  // 商品明細格式：日期(3-4碼) + 編號(字母+數字) + 品名 + 金額
+  // 例如：110A103雪花肥牛品種玫瑰優惠98
+  const itemPattern = /^(\d{3,4})([A-Za-z]\d*)(.+?)(\d+)$/;
   
   for (const line of lines) {
     const trimmed = line.trim();
