@@ -106,6 +106,36 @@ export function OrderResults({
     URL.revokeObjectURL(url);
   };
 
+  const exportIssues = () => {
+    const issueCustomers = customers.filter(c => {
+      const status = statuses.get(c.account) || 'pending';
+      return status === 'issue' || status === 'not_found';
+    });
+    
+    if (issueCustomers.length === 0) {
+      toast.info('沒有需要匯出的問題訂單');
+      return;
+    }
+    
+    const content = issueCustomers
+      .map(c => {
+        const status = statuses.get(c.account) || 'pending';
+        const statusLabel = STATUS_OPTIONS.find(o => o.value === status)?.label || status;
+        return `【${statusLabel}】${c.account}\n${c.message}`;
+      })
+      .join('\n\n---\n\n');
+    
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `問題訂單_${new Date().toISOString().split('T')[0]}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    toast.success(`已匯出 ${issueCustomers.length} 筆問題訂單`);
+  };
+
   return (
     <div className="space-y-6">
       {/* Summary stats */}
@@ -159,6 +189,15 @@ export function OrderResults({
         >
           <Download className="mr-2 h-4 w-4" />
           匯出全部
+        </Button>
+        <Button 
+          variant="outline" 
+          onClick={exportIssues}
+          className="border-2"
+          disabled={(statusCounts.issue || 0) + (statusCounts.not_found || 0) === 0}
+        >
+          <Download className="mr-2 h-4 w-4" />
+          匯出問題訂單 ({(statusCounts.issue || 0) + (statusCounts.not_found || 0)})
         </Button>
         <Button 
           onClick={scrollToNextPending}
