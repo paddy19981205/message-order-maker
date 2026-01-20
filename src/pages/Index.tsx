@@ -20,6 +20,7 @@ const Index = () => {
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const [currentDateRange, setCurrentDateRange] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [sessions, setSessions] = useState<OrderSession[]>([]);
   const [customerStatuses, setCustomerStatuses] = useState<Map<string, CustomerStatus>>(new Map());
@@ -60,6 +61,7 @@ const Index = () => {
     const sessionId = await saveOrderSession(results, dateRangeStr);
     if (sessionId) {
       setCurrentSessionId(sessionId);
+      setCurrentDateRange(dateRangeStr || null);
       toast({
         title: "訂單已儲存",
         description: `成功處理 ${results.length} 位客戶的訂單`,
@@ -73,6 +75,7 @@ const Index = () => {
     setCustomers([]);
     setHasProcessed(false);
     setCurrentSessionId(null);
+    setCurrentDateRange(null);
     setCustomerStatuses(new Map());
   };
 
@@ -102,6 +105,7 @@ const Index = () => {
     setCustomers(loadedCustomers);
     setCustomerStatuses(loadedStatuses);
     setCurrentSessionId(session.id);
+    setCurrentDateRange(session.date_range || null);
     setHasProcessed(true);
     setShowHistory(false);
   };
@@ -178,6 +182,7 @@ const Index = () => {
             sessionId={currentSessionId}
             onStatusChange={handleStatusChange}
             initialStatuses={customerStatuses}
+            dateRange={currentDateRange}
           />
         )}
       </main>
