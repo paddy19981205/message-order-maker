@@ -15,6 +15,13 @@ interface OrderHistoryProps {
 }
 
 export function OrderHistory({ sessions, onLoadSession, onDeleteSession, onClose }: OrderHistoryProps) {
+  // 收集所有不重複的日期區間
+  const allDateRanges = [...new Set(
+    sessions
+      .map(s => s.date_range)
+      .filter(Boolean)
+  )] as string[];
+
   if (sessions.length === 0) {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
@@ -42,6 +49,21 @@ export function OrderHistory({ sessions, onLoadSession, onDeleteSession, onClose
           歷史記錄 ({sessions.length})
         </h2>
       </div>
+
+      {/* 日期區間總覽 */}
+      {allDateRanges.length > 0 && (
+        <div className="bg-muted/50 border-2 rounded-lg p-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">日期區間：</span>
+            {allDateRanges.map((range, index) => (
+              <Badge key={index} variant="secondary" className="border font-mono">
+                {range}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-4">
         {sessions.map((session) => (
