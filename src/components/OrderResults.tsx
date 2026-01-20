@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
-import { Download, RotateCcw, ChevronDown } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Download, RotateCcw, ChevronDown, Calendar } from "lucide-react";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { toast } from "sonner";
 
@@ -12,6 +13,7 @@ interface OrderResultsProps {
   sessionId?: string | null;
   onStatusChange?: (account: string, status: CustomerStatus) => void;
   initialStatuses?: Map<string, CustomerStatus>;
+  dateRange?: string | null;
 }
 
 export function OrderResults({ 
@@ -19,7 +21,8 @@ export function OrderResults({
   onReset, 
   sessionId, 
   onStatusChange,
-  initialStatuses = new Map()
+  initialStatuses = new Map(),
+  dateRange
 }: OrderResultsProps) {
   const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(initialStatuses);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -138,6 +141,19 @@ export function OrderResults({
 
   return (
     <div className="space-y-6">
+      {/* 日期區間總覽 */}
+      {dateRange && (
+        <div className="bg-muted/50 border-2 rounded-lg p-4">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">日期區間：</span>
+            <Badge variant="secondary" className="border font-mono">
+              {dateRange}
+            </Badge>
+          </div>
+        </div>
+      )}
+
       {/* Summary stats */}
       <div className="border-2 p-6 bg-secondary">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
