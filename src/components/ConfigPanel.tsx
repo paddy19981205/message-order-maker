@@ -77,13 +77,45 @@ export function ConfigPanel({ config, onChange }: ConfigPanelProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="reminder">溫馨提醒內容</Label>
+            <Label htmlFor="reminder">溫馨提醒內容（滿額）</Label>
             <Textarea
               id="reminder"
               value={config.reminderText}
               onChange={(e) => onChange({ ...config, reminderText: e.target.value })}
               className="min-h-[120px] font-mono text-sm border-2"
             />
+          </div>
+
+          {/* 條件式提醒設定 */}
+          <div className="border-t-2 pt-4 mt-4">
+            <h4 className="font-semibold mb-4">條件式提醒設定</h4>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="threshold">金額門檻 (元)</Label>
+                <Input
+                  id="threshold"
+                  type="number"
+                  value={config.amountThreshold}
+                  onChange={(e) => onChange({ ...config, amountThreshold: parseInt(e.target.value) || 0 })}
+                  className="font-mono border-2 w-32"
+                />
+                <p className="text-xs text-muted-foreground">
+                  訂單金額未滿此門檻時，會使用下方的特別提醒文字
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="reminderBelow">未滿門檻的提醒文字</Label>
+                <Textarea
+                  id="reminderBelow"
+                  value={config.reminderTextBelowThreshold}
+                  onChange={(e) => onChange({ ...config, reminderTextBelowThreshold: e.target.value })}
+                  className="min-h-[80px] font-mono text-sm border-2"
+                  placeholder="例如：⚠️ 本次訂單金額未滿 300 元，需滿 300 元才出貨..."
+                />
+              </div>
+            </div>
           </div>
 
           <div className="space-y-2">
