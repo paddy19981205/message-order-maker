@@ -21,9 +21,6 @@ export interface ParseConfig {
   greetingTemplate: string;
   reminderText: string;
   totalTemplate: string;
-  // 條件式提醒設定
-  amountThreshold: number;
-  reminderTextBelowThreshold: string;
 }
 
 export interface DateRangeOverride {
@@ -34,10 +31,8 @@ export interface DateRangeOverride {
 export const DEFAULT_CONFIG: ParseConfig = {
   datePrefix: '01',
   greetingTemplate: '親愛的{帳號}您好，以上為您 {起始日期}~{結束日期}的得標明細。',
-  reminderText: '以下是新客戶的統一溫馨提醒：1.**越早結帳優惠越大！**星期一結帳優惠最多！2..**本週最後出貨日為週五，**週五下班前系統將自動清除未結帳訂單。請儘早結帳以確保順利出貨。3..若有2次以上未結帳紀錄，或者單次棄單刪單超過1000元。將列入黑名單處理。4..**結帳方式：**請至我們的 $1 賣場，在「加入購物車」寸，將數量調整為您的總得標金額。5.. 未取件 需補償運費及植株損失7. 收到商品有異常請於48hr(2天內)拍照至聊聊溝通反映，並請同步提供出貨明細照片會盡快協助買家處理。',
+  reminderText: '以下是新客戶的統一溫馨提醒：1.**越早結帳優惠越大！**星期一結帳優惠最多！2.若本次未滿300元，可與其他商品合併出貨喔～前一檔搶標商品在５件以下且前台小幫手還未印單撿貨@可以兩檔合併(最多兩檔)~3.**本週最後出貨日為週五，**週五下班前系統將自動清除未結帳訂單。請儘早結帳以確保順利出貨。4.若有2次以上未結帳紀錄，或者單次棄單刪單超過1000元。將列入黑名單處理。5.**結帳方式：**請至我們的 $1 賣場，在「加入購物車」寸，將數量調整為您的總得標金額。6. 未取件 需補償運費及植株損失7. 收到商品有異常請於48hr(2天內)拍照至聊聊溝通反映，並請同步提供出貨明細照片會盡快協助買家處理。',
   totalTemplate: 'NT {總金額} 元，請盡快結帳以便出貨',
-  amountThreshold: 300,
-  reminderTextBelowThreshold: '⚠️ 本次訂單金額未滿 300 元，需滿 300 元才出貨，可與其他商品合併出貨喔！\n\n以下是新客戶的統一溫馨提醒：1.**越早結帳優惠越大！**星期一結帳優惠最多！2.若本次未滿300元，可與其他商品合併出貨喔～前一檔搶標商品在５件以下且前台小幫手還未印單撿貨@可以兩檔合併(最多兩檔)~3.**本週最後出貨日為週五，**週五下班前系統將自動清除未結帳訂單。請儘早結帳以確保順利出貨。4.若有2次以上未結帳紀錄，或者單次棄單刪單超過1000元。將列入黑名單處理。5.**結帳方式：**請至我們的 $1 賣場，在「加入購物車」寸，將數量調整為您的總得標金額。6. 未取件 需補償運費及植株損失7. 收到商品有異常請於48hr(2天內)拍照至聊聊溝通反映，並請同步提供出貨明細照片會盡快協助買家處理。',
 };
 
 interface ExtractedTemplate {
@@ -296,11 +291,6 @@ export function parseOrderData(
     // Build total line
     const totalLine = config.totalTemplate.replace('{總金額}', formattedTotal);
 
-    // 根據金額選擇對應的溫馨提醒（完全獨立的文字）
-    const reminderText = total < config.amountThreshold 
-      ? config.reminderTextBelowThreshold
-      : config.reminderText;
-
     let message: string;
 
     if (extractedTemplate) {
@@ -312,12 +302,7 @@ export function parseOrderData(
         endDate,
         extractedTemplate.datePattern
       );
-      // 如果未滿門檻，使用未滿額的提醒文字
-      if (total < config.amountThreshold) {
-        message = `${appliedTemplate}\n\n${config.reminderTextBelowThreshold}\n\n${orderDetails}\n${totalLine}`;
-      } else {
-        message = `${appliedTemplate}\n\n${orderDetails}\n${totalLine}`;
-      }
+      message = `${appliedTemplate}\n\n${orderDetails}\n${totalLine}`;
     } else {
       // Fallback to config-based template
       const greeting = config.greetingTemplate
@@ -325,7 +310,7 @@ export function parseOrderData(
         .replace('{起始日期}', startDate)
         .replace('{結束日期}', endDate);
 
-      message = `${greeting}${reminderText}\n\n${orderDetails}\n${totalLine}`;
+      message = `${greeting}${config.reminderText}\n\n${orderDetails}\n${totalLine}`;
     }
 
     results.push({

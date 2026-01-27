@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Copy, Check, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react";
+import { Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
@@ -130,16 +129,6 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
       </CardHeader>
       
       <CardContent className="space-y-4">
-        {/* 未滿 300 元提醒 */}
-        {customer.total < 300 && (
-          <Alert variant="destructive" className="border-2">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription className="font-medium">
-              此訂單金額未滿 300 元，需滿 300 元才出貨，可與其他商品合併出貨。
-            </AlertDescription>
-          </Alert>
-        )}
-
         {/* Order items preview */}
         <div className="space-y-1">
           <button 
