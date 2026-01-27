@@ -106,14 +106,17 @@ export function ConfigPanel({ config, onChange }: ConfigPanelProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="reminderBelow">未滿門檻的提醒文字</Label>
+                <Label htmlFor="reminderBelow">未滿門檻的溫馨提醒（完整內容）</Label>
                 <Textarea
                   id="reminderBelow"
                   value={config.reminderTextBelowThreshold}
                   onChange={(e) => onChange({ ...config, reminderTextBelowThreshold: e.target.value })}
-                  className="min-h-[80px] font-mono text-sm border-2"
-                  placeholder="例如：⚠️ 本次訂單金額未滿 300 元，需滿 300 元才出貨..."
+                  className="min-h-[120px] font-mono text-sm border-2"
+                  placeholder="未滿門檻時使用的完整溫馨提醒文字..."
                 />
+                <p className="text-xs text-muted-foreground">
+                  此文字會完全取代上方的溫馨提醒，用於未滿門檻的訂單
+                </p>
               </div>
             </div>
           </div>
