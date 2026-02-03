@@ -8,9 +8,10 @@ import { ConfigPanel } from "@/components/ConfigPanel";
 import { DateRangeSelector } from "@/components/DateRangeSelector";
 import { parseOrderData, CustomerOrder, ParseConfig, DEFAULT_CONFIG, DateRangeOverride } from "@/lib/orderParser";
 import { saveOrderSession, getOrderSessions, OrderSession, getSessionCustomers, deleteOrderSession, updateCustomerStatus, CustomerStatus } from "@/lib/orderStorage";
-import { Package, History } from "lucide-react";
+import { Package, History, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
   const [rawData, setRawData] = useState("");
@@ -25,6 +26,7 @@ const Index = () => {
   const [sessions, setSessions] = useState<OrderSession[]>([]);
   const [customerStatuses, setCustomerStatuses] = useState<Map<string, CustomerStatus>>(new Map());
   const { toast } = useToast();
+  const { signOut } = useAuth();
 
   // Load sessions on mount
   useEffect(() => {
@@ -139,14 +141,24 @@ const Index = () => {
                 </p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              className="border-2"
-              onClick={() => setShowHistory(!showHistory)}
-            >
-              <History className="mr-2 h-4 w-4" />
-              歷史記錄 ({sessions.length})
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="border-2"
+                onClick={() => setShowHistory(!showHistory)}
+              >
+                <History className="mr-2 h-4 w-4" />
+                歷史記錄 ({sessions.length})
+              </Button>
+              <Button
+                variant="outline"
+                className="border-2"
+                onClick={signOut}
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                登出
+              </Button>
+            </div>
           </div>
         </div>
       </header>
