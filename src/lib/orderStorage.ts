@@ -19,6 +19,7 @@ export interface OrderSession {
   total_items: number;
   total_amount: number;
   notified_count: number;
+  user_id: string | null;
 }
 
 export interface OrderCustomer {
@@ -32,12 +33,24 @@ export interface OrderCustomer {
   is_notified: boolean;
   status: CustomerStatus;
   created_at: string;
+  user_id: string | null;
+}
+
+async function getCurrentUserId(): Promise<string | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  return user?.id ?? null;
 }
 
 export async function saveOrderSession(
   customers: CustomerOrder[],
   dateRange: string
 ): Promise<string | null> {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    console.error('User not authenticated');
+    return null;
+  }
+
   const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
   const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
 
@@ -50,6 +63,7 @@ export async function saveOrderSession(
       total_items: totalItems,
       total_amount: totalAmount,
       notified_count: 0,
+      user_id: userId,
     })
     .select()
     .single();
@@ -69,6 +83,7 @@ export async function saveOrderSession(
     message: c.message,
     is_notified: false,
     status: 'pending' as CustomerStatus,
+    user_id: userId,
   }));
 
   const { error: customersError } = await supabase

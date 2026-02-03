@@ -26,6 +26,7 @@ export type Database = {
           session_id: string
           status: string
           total: number
+          user_id: string | null
         }
         Insert: {
           account: string
@@ -38,6 +39,7 @@ export type Database = {
           session_id: string
           status?: string
           total?: number
+          user_id?: string | null
         }
         Update: {
           account?: string
@@ -50,6 +52,7 @@ export type Database = {
           session_id?: string
           status?: string
           total?: number
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -70,6 +73,7 @@ export type Database = {
           total_amount: number
           total_customers: number
           total_items: number
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -79,6 +83,7 @@ export type Database = {
           total_amount?: number
           total_customers?: number
           total_items?: number
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -88,6 +93,7 @@ export type Database = {
           total_amount?: number
           total_customers?: number
           total_items?: number
+          user_id?: string | null
         }
         Relationships: []
       }
