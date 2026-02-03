@@ -76,17 +76,84 @@ export function ConfigPanel({ config, onChange }: ConfigPanelProps) {
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="reminder">溫馨提醒內容</Label>
-            <Textarea
-              id="reminder"
-              value={config.reminderText}
-              onChange={(e) => onChange({ ...config, reminderText: e.target.value })}
-              className="min-h-[120px] font-mono text-sm border-2"
-            />
+          {/* 門檻設定 */}
+          <div className="border-t-2 pt-4">
+            <h3 className="font-bold text-sm mb-3">金額門檻設定</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="lowThreshold">低門檻金額 (NT$)</Label>
+                <Input
+                  id="lowThreshold"
+                  type="number"
+                  value={config.lowThreshold}
+                  onChange={(e) => onChange({ ...config, lowThreshold: parseInt(e.target.value) || 0 })}
+                  className="font-mono border-2"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="highThreshold">高門檻金額 (NT$)</Label>
+                <Input
+                  id="highThreshold"
+                  type="number"
+                  value={config.highThreshold}
+                  onChange={(e) => onChange({ ...config, highThreshold: parseInt(e.target.value) || 0 })}
+                  className="font-mono border-2"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2">
+          {/* 三種提醒訊息 */}
+          <div className="border-t-2 pt-4 space-y-4">
+            <h3 className="font-bold text-sm">依金額顯示不同提醒</h3>
+            
+            <div className="space-y-2">
+              <Label htmlFor="reminderBelowLow" className="flex items-center gap-2">
+                <span className="px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 rounded text-xs">
+                  未滿 {config.lowThreshold} 元
+                </span>
+                提醒內容
+              </Label>
+              <Textarea
+                id="reminderBelowLow"
+                value={config.reminderBelowLow}
+                onChange={(e) => onChange({ ...config, reminderBelowLow: e.target.value })}
+                className="min-h-[100px] font-mono text-sm border-2"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="reminderBetween" className="flex items-center gap-2">
+                <span className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded text-xs">
+                  {config.lowThreshold} ~ {config.highThreshold - 1} 元
+                </span>
+                提醒內容
+              </Label>
+              <Textarea
+                id="reminderBetween"
+                value={config.reminderBetween}
+                onChange={(e) => onChange({ ...config, reminderBetween: e.target.value })}
+                className="min-h-[100px] font-mono text-sm border-2"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="reminderAboveHigh" className="flex items-center gap-2">
+                <span className="px-2 py-0.5 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 rounded text-xs">
+                  滿 {config.highThreshold} 元以上
+                </span>
+                提醒內容
+              </Label>
+              <Textarea
+                id="reminderAboveHigh"
+                value={config.reminderAboveHigh}
+                onChange={(e) => onChange({ ...config, reminderAboveHigh: e.target.value })}
+                className="min-h-[100px] font-mono text-sm border-2"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t-2 pt-4">
             <Label htmlFor="total">總金額提醒模板</Label>
             <Input
               id="total"
