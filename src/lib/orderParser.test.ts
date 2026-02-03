@@ -17,7 +17,7 @@ describe("orderParser - 雙門檻提醒系統", () => {
       expect(results[0].total).toBe(150);
       
       // 應該包含通用提醒
-      expect(results[0].message).toContain("越早結帳優惠越大");
+      expect(results[0].message).toContain("越早結帳，優惠越多");
       expect(results[0].message).toContain("本週最後出貨日為週五");
       
       // 應該包含低門檻專屬提醒
@@ -48,7 +48,7 @@ describe("orderParser - 雙門檻提醒系統", () => {
       expect(results[0].total).toBe(500);
       
       // 應該包含通用提醒
-      expect(results[0].message).toContain("越早結帳優惠越大");
+      expect(results[0].message).toContain("越早結帳，優惠越多");
       expect(results[0].message).toContain("本週最後出貨日為週五");
       
       // 不應該包含任何專屬提醒
@@ -84,7 +84,7 @@ describe("orderParser - 雙門檻提醒系統", () => {
       expect(results[0].total).toBe(1500);
       
       // 應該包含通用提醒
-      expect(results[0].message).toContain("越早結帳優惠越大");
+      expect(results[0].message).toContain("越早結帳，優惠越多");
       expect(results[0].message).toContain("本週最後出貨日為週五");
       
       // 應該包含高門檻專屬提醒
