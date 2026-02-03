@@ -22,10 +22,11 @@ export interface ParseConfig {
   // 門檻設定
   lowThreshold: number;      // 低門檻 (預設 300)
   highThreshold: number;     // 高門檻 (預設 1500)
-  // 三種提醒訊息
-  reminderBelowLow: string;  // 未滿低門檻的提醒
-  reminderBetween: string;   // 介於兩者之間的提醒
-  reminderAboveHigh: string; // 滿高門檻的提醒
+  // 共用通用提醒（所有客戶都會看到）
+  commonReminder: string;
+  // 專屬提醒（依金額附加）
+  reminderBelowLow: string;  // 未滿低門檻的額外提醒
+  reminderAboveHigh: string; // 滿高門檻的額外提醒
   totalTemplate: string;
 }
 
@@ -36,13 +37,24 @@ export interface DateRangeOverride {
 
 export const DEFAULT_CONFIG: ParseConfig = {
   datePrefix: '01',
-  greetingTemplate: '親愛的{帳號}您好，以上為您 {起始日期}~{結束日期}的得標明細。',
+  greetingTemplate: '親愛的{帳號}您好，\n以上為您 {起始日期}~{結束日期}的得標明細。',
   lowThreshold: 300,
   highThreshold: 1500,
-  reminderBelowLow: '以下是新客戶的統一溫馨提醒：\n1. 本次未滿300元，可與其他商品合併出貨喔～\n2. **本週最後出貨日為週五**，週五下班前系統將自動清除未結帳訂單。\n3. **結帳方式：**請至我們的賣場結帳。',
-  reminderBetween: '以下是新客戶的統一溫馨提醒：\n1. **越早結帳優惠越大！**星期一結帳優惠最多！\n2. **本週最後出貨日為週五**，週五下班前系統將自動清除未結帳訂單。\n3. 若有2次以上未結帳紀錄，將列入黑名單處理。\n4. **結帳方式：**請至我們的賣場結帳。',
-  reminderAboveHigh: '🎉 感謝您的大力支持！\n以下是新客戶的統一溫馨提醒：\n1. **越早結帳優惠越大！**星期一結帳優惠最多！\n2. **本週最後出貨日為週五**，週五下班前系統將自動清除未結帳訂單。\n3. **結帳方式：**請至我們的賣場結帳。\n4. 收到商品有異常請於48hr內拍照反映。',
-  totalTemplate: 'NT {總金額} 元，請盡快結帳以便出貨',
+  // 所有客戶都會看到的通用提醒
+  commonReminder: `以下是新客戶的統一溫馨提醒：
+1.**越早結帳優惠越大！**星期一結帳優惠最多！
+2.若本次未滿300元，可與其他商品合併出貨喔～前一檔搶標商品在５件以下且前台小幫手還未印單撿貨@可以兩檔合併(最多兩檔)~
+3.**本週最後出貨日為週五，**週五下班前系統將自動清除未結帳訂單。請儘早結帳以確保順利出貨。
+4.若有2次以上未結帳紀錄，或者單次棄單刪單超過1000元。將列入黑名單處理。
+5.**結帳方式：**請至我們的賣場，在「加入購物車」時，將數量調整為您的總得標金額。
+6. 未取件需補償運費及植株損失
+7. 收到商品有異常請於48hr(2天內)拍照至聊聊溝通反映，並請同步提供出貨明細照片會盡快協助買家處理。`,
+  // 未滿低門檻的額外提醒
+  reminderBelowLow: `⚠️ 您好。因人力物力紙箱蝦皮抽成影響，本店最低消費為300元。請加購其他商品滿300元，方便出貨喔～`,
+  // 滿高門檻的額外提醒
+  reminderAboveHigh: `🎉 您好。您已經消費滿1500元，可獲得9折優惠券。請問您有9折VIP嗎？
+方便讓小編協助您使用蝦皮9折優惠券嗎？`,
+  totalTemplate: 'NT {總金額} 元',
 };
 
 interface ExtractedTemplate {
@@ -301,14 +313,12 @@ export function parseOrderData(
     // Build total line
     const totalLine = config.totalTemplate.replace('{總金額}', formattedTotal);
 
-    // 根據金額選擇適當的提醒訊息
-    let reminderText: string;
+    // 根據金額決定是否附加專屬提醒
+    let extraReminder = '';
     if (total < config.lowThreshold) {
-      reminderText = config.reminderBelowLow;
+      extraReminder = `\n\n${config.reminderBelowLow}`;
     } else if (total >= config.highThreshold) {
-      reminderText = config.reminderAboveHigh;
-    } else {
-      reminderText = config.reminderBetween;
+      extraReminder = `\n\n${config.reminderAboveHigh}`;
     }
 
     let message: string;
@@ -322,7 +332,7 @@ export function parseOrderData(
         endDate,
         extractedTemplate.datePattern
       );
-      message = `${appliedTemplate}\n\n${orderDetails}\n${totalLine}`;
+      message = `${appliedTemplate}\n\n${orderDetails}\n${totalLine}${extraReminder}`;
     } else {
       // Fallback to config-based template
       const greeting = config.greetingTemplate
@@ -330,7 +340,7 @@ export function parseOrderData(
         .replace('{起始日期}', startDate)
         .replace('{結束日期}', endDate);
 
-      message = `${greeting}\n${reminderText}\n\n${orderDetails}\n${totalLine}`;
+      message = `${greeting}\n${config.commonReminder}\n\n${orderDetails}\n${totalLine}${extraReminder}`;
     }
 
     results.push({

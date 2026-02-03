@@ -103,37 +103,40 @@ export function ConfigPanel({ config, onChange }: ConfigPanelProps) {
             </div>
           </div>
 
-          {/* 三種提醒訊息 */}
+          {/* 通用提醒訊息 */}
           <div className="border-t-2 pt-4 space-y-4">
-            <h3 className="font-bold text-sm">依金額顯示不同提醒</h3>
+            <h3 className="font-bold text-sm">通用提醒（所有客戶都會看到）</h3>
+            
+            <div className="space-y-2">
+              <Label htmlFor="commonReminder">基本注意事項</Label>
+              <Textarea
+                id="commonReminder"
+                value={config.commonReminder}
+                onChange={(e) => onChange({ ...config, commonReminder: e.target.value })}
+                className="min-h-[180px] font-mono text-sm border-2"
+              />
+            </div>
+          </div>
+
+          {/* 專屬提醒訊息 */}
+          <div className="border-t-2 pt-4 space-y-4">
+            <h3 className="font-bold text-sm">專屬提醒（依金額附加在訊息最後）</h3>
+            <p className="text-xs text-muted-foreground">
+              {config.lowThreshold} ~ {config.highThreshold - 1} 元的客戶只會看到通用提醒，不會附加額外訊息
+            </p>
             
             <div className="space-y-2">
               <Label htmlFor="reminderBelowLow" className="flex items-center gap-2">
                 <span className="px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 rounded text-xs">
                   未滿 {config.lowThreshold} 元
                 </span>
-                提醒內容
+                額外附加提醒
               </Label>
               <Textarea
                 id="reminderBelowLow"
                 value={config.reminderBelowLow}
                 onChange={(e) => onChange({ ...config, reminderBelowLow: e.target.value })}
-                className="min-h-[100px] font-mono text-sm border-2"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="reminderBetween" className="flex items-center gap-2">
-                <span className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded text-xs">
-                  {config.lowThreshold} ~ {config.highThreshold - 1} 元
-                </span>
-                提醒內容
-              </Label>
-              <Textarea
-                id="reminderBetween"
-                value={config.reminderBetween}
-                onChange={(e) => onChange({ ...config, reminderBetween: e.target.value })}
-                className="min-h-[100px] font-mono text-sm border-2"
+                className="min-h-[80px] font-mono text-sm border-2"
               />
             </div>
 
@@ -142,13 +145,13 @@ export function ConfigPanel({ config, onChange }: ConfigPanelProps) {
                 <span className="px-2 py-0.5 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 rounded text-xs">
                   滿 {config.highThreshold} 元以上
                 </span>
-                提醒內容
+                額外附加提醒
               </Label>
               <Textarea
                 id="reminderAboveHigh"
                 value={config.reminderAboveHigh}
                 onChange={(e) => onChange({ ...config, reminderAboveHigh: e.target.value })}
-                className="min-h-[100px] font-mono text-sm border-2"
+                className="min-h-[80px] font-mono text-sm border-2"
               />
             </div>
           </div>
