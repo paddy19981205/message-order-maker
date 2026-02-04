@@ -136,8 +136,8 @@ const Index = () => {
                 <h1 className="text-2xl font-bold uppercase tracking-wide">
                   訂單整理工具
                 </h1>
-                <p className="text-sm text-muted-foreground">
-                  將訂單資料轉換為客戶通知訊息
+              <p className="text-sm text-muted-foreground">
+                  將訂單資料轉換為客戶通知訊息 • 訂單自動儲存至雲端
                 </p>
               </div>
             </div>
