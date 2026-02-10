@@ -78,6 +78,7 @@ const SharedOrder = () => {
   const [session, setSession] = useState<any>(null);
   const [customers, setCustomers] = useState<CustomerOrder[]>([]);
   const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(new Map());
+  const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'all'>('all');
 
   useEffect(() => {
     if (!token) return;
@@ -196,17 +197,28 @@ const SharedOrder = () => {
 
           <div className="mt-4 pt-4 border-t flex flex-wrap gap-3 justify-center">
             {STATUS_OPTIONS.map(option => (
-              <div key={option.value} className={`px-3 py-1 rounded border ${option.color}`}>
+              <button
+                key={option.value}
+                onClick={() => setStatusFilter(statusFilter === option.value ? 'all' : option.value)}
+                className={cn(
+                  "px-3 py-1 rounded border transition-all",
+                  option.color,
+                  statusFilter === option.value && "ring-2 ring-primary ring-offset-1",
+                  statusFilter !== 'all' && statusFilter !== option.value && "opacity-40"
+                )}
+              >
                 <span className="font-mono font-bold">{statusCounts[option.value] || 0}</span>
                 <span className="ml-1 text-sm">{option.label}</span>
-              </div>
+              </button>
             ))}
           </div>
         </div>
 
         {/* Customer cards (read-only) */}
         <div className="grid gap-4">
-          {customers.map((customer) => {
+          {customers
+            .filter(c => statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter)
+            .map((customer) => {
             const status = statuses.get(customer.account) || 'pending';
             const statusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
             const isCompleted = status !== 'pending';
