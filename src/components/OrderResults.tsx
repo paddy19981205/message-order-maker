@@ -3,8 +3,9 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink } from "lucide-react";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
+import { generateShareToken, removeShareToken, getShareUrl } from "@/lib/orderSharing";
 import { toast } from "sonner";
 
 interface OrderResultsProps {
@@ -25,6 +26,8 @@ export function OrderResults({
   dateRange
 }: OrderResultsProps) {
   const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(initialStatuses);
+  const [shareToken, setShareToken] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   
   useEffect(() => {
@@ -223,6 +226,51 @@ export function OrderResults({
           <ChevronDown className="mr-2 h-4 w-4" />
           下一位待處理 ({statusCounts.pending || 0})
         </Button>
+        {sessionId && (
+          <>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (shareToken) {
+                  await navigator.clipboard.writeText(getShareUrl(shareToken));
+                  toast.success('分享連結已複製');
+                } else {
+                  setSharing(true);
+                  const token = await generateShareToken(sessionId);
+                  setSharing(false);
+                  if (token) {
+                    setShareToken(token);
+                    await navigator.clipboard.writeText(getShareUrl(token));
+                    toast.success('分享連結已建立並複製到剪貼簿');
+                  } else {
+                    toast.error('建立分享連結失敗');
+                  }
+                }
+              }}
+              className="border-2"
+              disabled={sharing}
+            >
+              {shareToken ? <Link className="mr-2 h-4 w-4" /> : <Share2 className="mr-2 h-4 w-4" />}
+              {sharing ? '建立中...' : shareToken ? '複製分享連結' : '建立分享連結'}
+            </Button>
+            {shareToken && (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  const success = await removeShareToken(sessionId);
+                  if (success) {
+                    setShareToken(null);
+                    toast.success('已停止分享');
+                  }
+                }}
+                className="border-2 text-destructive hover:text-destructive"
+              >
+                <Unlink className="mr-2 h-4 w-4" />
+                停止分享
+              </Button>
+            )}
+          </>
+        )}
       </div>
 
       {/* Customer cards - single column */}

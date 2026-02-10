@@ -1,0 +1,207 @@
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { getSharedSession } from "@/lib/orderSharing";
+import { parseItemsFromMessage, formatCurrency, CustomerOrder } from "@/lib/orderParser";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Package, Calendar, Loader2, AlertCircle } from "lucide-react";
+import { STATUS_OPTIONS, CustomerStatus } from "@/lib/orderStorage";
+import { cn } from "@/lib/utils";
+
+const SharedOrder = () => {
+  const { token } = useParams<{ token: string }>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [session, setSession] = useState<any>(null);
+  const [customers, setCustomers] = useState<CustomerOrder[]>([]);
+  const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(new Map());
+
+  useEffect(() => {
+    if (!token) return;
+
+    const load = async () => {
+      const result = await getSharedSession(token);
+      if (!result) {
+        setError(true);
+        setLoading(false);
+        return;
+      }
+
+      const loaded: CustomerOrder[] = result.customers.map((c: any) => ({
+        account: c.account,
+        dateRange: c.date_range || "",
+        items: parseItemsFromMessage(c.message || ""),
+        total: c.total,
+        message: c.message || "",
+      }));
+
+      const loadedStatuses = new Map<string, CustomerStatus>();
+      result.customers.forEach((c: any) => loadedStatuses.set(c.account, c.status as CustomerStatus));
+
+      setSession(result.session);
+      setCustomers(loaded);
+      setStatuses(loadedStatuses);
+      setLoading(false);
+    };
+
+    load();
+  }, [token]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error || !session) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-12 w-12 mx-auto text-destructive" />
+          <h1 className="text-xl font-bold">找不到此分享連結</h1>
+          <p className="text-muted-foreground">連結可能已失效或不存在</p>
+        </div>
+      </div>
+    );
+  }
+
+  const totalAmount = customers.reduce((sum, c) => sum + c.total, 0);
+  const totalItems = customers.reduce((sum, c) => sum + c.items.length, 0);
+
+  const statusCounts = STATUS_OPTIONS.reduce((acc, option) => {
+    acc[option.value] = Array.from(statuses.values()).filter(s => s === option.value).length;
+    return acc;
+  }, {} as Record<CustomerStatus, number>);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b-2 bg-secondary">
+        <div className="container py-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 border-2 bg-primary text-primary-foreground">
+              <Package className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold uppercase tracking-wide">
+                訂單明細（分享檢視）
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                此為唯讀分享頁面
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="container py-8 space-y-6">
+        {session.date_range && (
+          <div className="bg-muted/50 border-2 rounded-lg p-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium text-muted-foreground">日期區間：</span>
+              <Badge variant="secondary" className="border font-mono">
+                {session.date_range}
+              </Badge>
+            </div>
+          </div>
+        )}
+
+        {/* Summary */}
+        <div className="border-2 p-6 bg-secondary">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div>
+              <p className="text-3xl font-bold font-mono">{customers.length}</p>
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold font-mono">{totalItems}</p>
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">商品數</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold font-mono">${formatCurrency(totalAmount)}</p>
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold font-mono text-primary">
+                {statusCounts.notified || 0}/{customers.length}
+              </p>
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-4 border-t flex flex-wrap gap-3 justify-center">
+            {STATUS_OPTIONS.map(option => (
+              <div key={option.value} className={`px-3 py-1 rounded border ${option.color}`}>
+                <span className="font-mono font-bold">{statusCounts[option.value] || 0}</span>
+                <span className="ml-1 text-sm">{option.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Customer cards (read-only) */}
+        <div className="grid gap-4">
+          {customers.map((customer) => {
+            const status = statuses.get(customer.account) || 'pending';
+            const statusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
+            const isCompleted = status !== 'pending';
+
+            return (
+              <Card key={customer.account} className={cn("border-2", isCompleted && "opacity-70")}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-lg font-bold font-mono">
+                          {customer.account}
+                        </CardTitle>
+                        <Badge className={cn("border", statusOption.color)}>
+                          {statusOption.label}
+                        </Badge>
+                      </div>
+                      <div className="flex gap-2 flex-wrap">
+                        <Badge variant="secondary" className="border font-mono">
+                          {customer.dateRange}
+                        </Badge>
+                        <Badge variant="outline" className="border-2">
+                          {customer.items.length} 件商品
+                        </Badge>
+                      </div>
+                    </div>
+                    <p className="text-2xl font-bold font-mono">
+                      ${formatCurrency(customer.total)}
+                    </p>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {customer.items.length > 0 && (
+                    <div className="p-3 bg-zinc-100 dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-600 rounded font-mono text-sm space-y-1">
+                      {customer.items.map((item, idx) => (
+                        <div key={idx} className="flex justify-between gap-4 text-zinc-800 dark:text-zinc-200">
+                          <span className="truncate">
+                            {item.date}{item.code} {item.name}
+                          </span>
+                          <span className="font-bold shrink-0">${item.price}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </main>
+
+      <footer className="border-t-2 bg-muted mt-auto">
+        <div className="container py-4 text-center text-sm text-muted-foreground">
+          訂單整理工具 • 分享檢視
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default SharedOrder;

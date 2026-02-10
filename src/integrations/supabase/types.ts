@@ -70,6 +70,7 @@ export type Database = {
           date_range: string | null
           id: string
           notified_count: number
+          share_token: string | null
           total_amount: number
           total_customers: number
           total_items: number
@@ -80,6 +81,7 @@ export type Database = {
           date_range?: string | null
           id?: string
           notified_count?: number
+          share_token?: string | null
           total_amount?: number
           total_customers?: number
           total_items?: number
@@ -90,6 +92,7 @@ export type Database = {
           date_range?: string | null
           id?: string
           notified_count?: number
+          share_token?: string | null
           total_amount?: number
           total_customers?: number
           total_items?: number
