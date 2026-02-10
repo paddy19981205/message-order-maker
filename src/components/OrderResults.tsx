@@ -3,10 +3,11 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, Filter } from "lucide-react";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { generateShareToken, removeShareToken, getShareUrl } from "@/lib/orderSharing";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface OrderResultsProps {
   customers: CustomerOrder[];
@@ -28,6 +29,7 @@ export function OrderResults({
   const [statuses, setStatuses] = useState<Map<string, CustomerStatus>>(initialStatuses);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'all'>('all');
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   
   useEffect(() => {
@@ -183,10 +185,19 @@ export function OrderResults({
         {/* Status breakdown */}
         <div className="mt-4 pt-4 border-t flex flex-wrap gap-3 justify-center">
           {STATUS_OPTIONS.map(option => (
-            <div key={option.value} className={`px-3 py-1 rounded border ${option.color}`}>
+            <button
+              key={option.value}
+              onClick={() => setStatusFilter(statusFilter === option.value ? 'all' : option.value)}
+              className={cn(
+                "px-3 py-1 rounded border transition-all",
+                option.color,
+                statusFilter === option.value && "ring-2 ring-primary ring-offset-1",
+                statusFilter !== 'all' && statusFilter !== option.value && "opacity-40"
+              )}
+            >
               <span className="font-mono font-bold">{statusCounts[option.value] || 0}</span>
               <span className="ml-1 text-sm">{option.label}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -275,7 +286,9 @@ export function OrderResults({
 
       {/* Customer cards - single column */}
       <div className="grid gap-4">
-        {customers.map((customer) => (
+        {customers
+          .filter(c => statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter)
+          .map((customer) => (
           <div 
             key={customer.account}
             ref={(el) => {
