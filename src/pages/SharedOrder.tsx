@@ -3,10 +3,73 @@ import { useParams } from "react-router-dom";
 import { getSharedSession } from "@/lib/orderSharing";
 import { parseItemsFromMessage, formatCurrency, CustomerOrder } from "@/lib/orderParser";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, Calendar, Loader2, AlertCircle } from "lucide-react";
+import { Package, Calendar, Loader2, AlertCircle, Copy, Check } from "lucide-react";
 import { STATUS_OPTIONS, CustomerStatus } from "@/lib/orderStorage";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+function SharedCustomerCard({ customer, statusOption, isCompleted }: {
+  customer: CustomerOrder;
+  statusOption: typeof STATUS_OPTIONS[number];
+  isCompleted: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [accountCopied, setAccountCopied] = useState(false);
+
+  const copyMessage = async () => {
+    await navigator.clipboard.writeText(customer.message);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast.success('已複製通知訊息');
+  };
+
+  const copyAccount = async () => {
+    await navigator.clipboard.writeText(customer.account);
+    setAccountCopied(true);
+    setTimeout(() => setAccountCopied(false), 2000);
+    toast.success('已複製用戶ID');
+  };
+
+  return (
+    <Card className={cn("border-2", isCompleted && "opacity-70")}>
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-lg font-bold font-mono">{customer.account}</CardTitle>
+              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={copyAccount}>
+                {accountCopied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
+              </Button>
+              <Badge className={cn("border", statusOption.color)}>{statusOption.label}</Badge>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <Badge variant="secondary" className="border font-mono">{customer.dateRange}</Badge>
+              <Badge variant="outline" className="border-2">{customer.items.length} 件商品</Badge>
+            </div>
+          </div>
+          <p className="text-2xl font-bold font-mono">${formatCurrency(customer.total)}</p>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {customer.items.length > 0 && (
+          <div className="p-3 bg-muted border-2 rounded font-mono text-sm space-y-1">
+            {customer.items.map((item, idx) => (
+              <div key={idx} className="flex justify-between gap-4">
+                <span className="truncate">{item.date}{item.code} {item.name}</span>
+                <span className="font-bold shrink-0">${item.price}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <Button onClick={copyMessage} className="w-full border-2 font-bold" variant={copied ? "secondary" : "default"}>
+          {copied ? <><Check className="mr-2 h-4 w-4" />已複製</> : <><Copy className="mr-2 h-4 w-4" />複製通知訊息</>}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 const SharedOrder = () => {
   const { token } = useParams<{ token: string }>();
@@ -149,47 +212,12 @@ const SharedOrder = () => {
             const isCompleted = status !== 'pending';
 
             return (
-              <Card key={customer.account} className={cn("border-2", isCompleted && "opacity-70")}>
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <CardTitle className="text-lg font-bold font-mono">
-                          {customer.account}
-                        </CardTitle>
-                        <Badge className={cn("border", statusOption.color)}>
-                          {statusOption.label}
-                        </Badge>
-                      </div>
-                      <div className="flex gap-2 flex-wrap">
-                        <Badge variant="secondary" className="border font-mono">
-                          {customer.dateRange}
-                        </Badge>
-                        <Badge variant="outline" className="border-2">
-                          {customer.items.length} 件商品
-                        </Badge>
-                      </div>
-                    </div>
-                    <p className="text-2xl font-bold font-mono">
-                      ${formatCurrency(customer.total)}
-                    </p>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {customer.items.length > 0 && (
-                    <div className="p-3 bg-zinc-100 dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-600 rounded font-mono text-sm space-y-1">
-                      {customer.items.map((item, idx) => (
-                        <div key={idx} className="flex justify-between gap-4 text-zinc-800 dark:text-zinc-200">
-                          <span className="truncate">
-                            {item.date}{item.code} {item.name}
-                          </span>
-                          <span className="font-bold shrink-0">${item.price}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <SharedCustomerCard
+                key={customer.account}
+                customer={customer}
+                statusOption={statusOption}
+                isCompleted={isCompleted}
+              />
             );
           })}
         </div>
