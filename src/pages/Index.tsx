@@ -126,17 +126,17 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b-2 bg-secondary">
-        <div className="container py-6">
-          <div className="flex items-center justify-between">
+        <div className="container py-4 sm:py-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="p-2 border-2 bg-primary text-primary-foreground">
                 <Package className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold uppercase tracking-wide">
+                <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-wide">
                   訂單整理工具
                 </h1>
-              <p className="text-sm text-muted-foreground">
+                <p className="hidden sm:block text-sm text-muted-foreground">
                   將訂單資料轉換為客戶通知訊息 • 訂單自動儲存至雲端
                 </p>
               </div>
@@ -147,16 +147,16 @@ const Index = () => {
                 className="border-2"
                 onClick={() => setShowHistory(!showHistory)}
               >
-                <History className="mr-2 h-4 w-4" />
-                歷史記錄 ({sessions.length})
+                <History className="h-4 w-4" />
+                <span className="hidden sm:inline ml-2">歷史記錄 ({sessions.length})</span>
               </Button>
               <Button
                 variant="outline"
                 className="border-2"
                 onClick={signOut}
               >
-                <LogOut className="mr-2 h-4 w-4" />
-                登出
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline ml-2">登出</span>
               </Button>
             </div>
           </div>
@@ -164,7 +164,7 @@ const Index = () => {
       </header>
 
       {/* Main content */}
-      <main className="container py-8">
+      <main className="container py-4 sm:py-8">
         {showHistory ? (
           <OrderHistory
             sessions={sessions}
