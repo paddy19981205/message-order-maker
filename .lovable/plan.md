@@ -1,168 +1,80 @@
 
 
-## 優化不同金額區間的提醒訊息
+# Mobile Optimization Plan
 
-根據您提供的訊息範本，我將調整訊息結構，讓不同金額的客戶收到更精準、更完整的提醒訊息。
+This plan covers optimizing all pages and components for mobile devices, ensuring a comfortable experience on small screens.
 
-### 訊息架構調整
+## Changes Overview
 
-目前的問題是：三種金額區間的訊息是完全獨立的，但實際上應該是：
-- **共用的基礎訊息**（問候語 + 通用注意事項）
-- **針對金額區間的專屬提醒**（額外附加在訊息最後）
+### 1. Index Page Header (src/pages/Index.tsx)
+- Reduce header padding on mobile
+- Stack the title and action buttons vertically on small screens
+- Make the title smaller on mobile (text-xl instead of text-2xl)
+- Hide button text on mobile, show only icons for "History" and "Logout" buttons
+- Reduce container padding
 
-### 新的訊息結構設計
+### 2. Order Results (src/components/OrderResults.tsx)
+- Make summary stats use smaller text on mobile (text-2xl instead of text-3xl)
+- Reduce summary section padding on mobile
+- Make action buttons stack vertically or wrap better on small screens with smaller text
+- Use icon-only buttons on mobile for secondary actions
 
-```text
-┌────────────────────────────────────────────────┐
-│  親愛的{帳號}您好，                             │
-│  以上為您 {起始日期}~{結束日期}的得標明細。     │
-├────────────────────────────────────────────────┤
-│  [商品明細列表]                                 │
-│  110A103雪花肥牛品種玫瑰優惠98                  │
-│  ...                                           │
-├────────────────────────────────────────────────┤
-│  NT 1,500 元                                   │
-├────────────────────────────────────────────────┤
-│  【共用通用提醒】                              │
-│  1. 越早結帳優惠越大！                          │
-│  2. 本週最後出貨日為週五...                     │
-│  3. 若有2次以上未結帳紀錄...                    │
-│  4. 結帳方式...                                 │
-│  5. 未取件需補償運費...                         │
-│  6. 收到商品有異常請於48hr內拍照...             │
-├────────────────────────────────────────────────┤
-│  【依金額顯示的專屬提醒】                       │
-│  ★ 未滿300元 → 最低消費提醒                    │
-│  ★ 滿1500元 → 9折VIP優惠提醒                   │
-│  ★ 300~1499元 → (無額外提醒，只顯示通用內容)   │
-└────────────────────────────────────────────────┘
-```
+### 3. Customer Card (src/components/CustomerCard.tsx)
+- Stack the status selector and account info vertically on mobile
+- Move the price below the account info on mobile instead of side-by-side
+- Make the status Select narrower on mobile
+- Ensure item details text doesn't overflow
 
-### 修改項目
+### 4. Shared Order Page (src/pages/SharedOrder.tsx)
+- Same header optimizations as Index page
+- Same summary stats sizing as OrderResults
+- Customer cards: stack layout vertically on mobile
 
-#### 1. 修改 `src/lib/orderParser.ts`
+### 5. Order History (src/components/OrderHistory.tsx)
+- Stack session card header content vertically on mobile
+- Move the price below the date/badges on mobile
 
-**調整 ParseConfig 介面**
+### 6. Date Range Selector (src/components/DateRangeSelector.tsx)
+- Already uses `flex-col sm:flex-row` -- mostly fine, minor padding adjustments
 
-```typescript
-export interface ParseConfig {
-  datePrefix: string;
-  greetingTemplate: string;
-  // 門檻設定
-  lowThreshold: number;      // 低門檻 (預設 300)
-  highThreshold: number;     // 高門檻 (預設 1500)
-  // 共用通用提醒（所有客戶都會看到）
-  commonReminder: string;
-  // 專屬提醒（依金額附加）
-  reminderBelowLow: string;  // 未滿低門檻的額外提醒
-  reminderAboveHigh: string; // 滿高門檻的額外提醒
-  totalTemplate: string;
-}
-```
+### 7. Config Panel (src/components/ConfigPanel.tsx)
+- Make the threshold inputs stack vertically on mobile (grid-cols-1 on small screens)
 
-**更新 DEFAULT_CONFIG**
+---
 
-```typescript
-export const DEFAULT_CONFIG: ParseConfig = {
-  datePrefix: '01',
-  greetingTemplate: '親愛的{帳號}您好，\n以上為您 {起始日期}~{結束日期}的得標明細。',
-  lowThreshold: 300,
-  highThreshold: 1500,
-  // 所有客戶都會看到的通用提醒
-  commonReminder: `以下是新客戶的統一溫馨提醒：
-1. **越早結帳優惠越大！**星期一結帳優惠最多！
-2. **本週最後出貨日為週五，**週五下班前系統將自動清除未結帳訂單。請儘早結帳以確保順利出貨。
-3. 若有2次以上未結帳紀錄，或者單次棄單刪單超過1000元。將列入黑名單處理。
-4. **結帳方式：**請至我們的賣場，在「加入購物車」時，將數量調整為您的總得標金額。
-5. 未取件需補償運費及植株損失
-6. 收到商品有異常請於48hr(2天內)拍照至聊聊溝通反映，並請同步提供出貨明細照片會盡快協助買家處理。`,
-  // 未滿低門檻的額外提醒
-  reminderBelowLow: `⚠️ 您好。因人力物力紙箱蝦皮抽成影響，本店最低消費為300元。請加購其他商品滿300元，方便出貨喔～`,
-  // 滿高門檻的額外提醒
-  reminderAboveHigh: `🎉 您好。您已經消費滿1500元，可獲得9折優惠券。請問您有9折VIP嗎？
-方便讓小編協助您使用蝦皮9折優惠券嗎？`,
-  totalTemplate: 'NT {總金額} 元',
-};
-```
+## Technical Details
 
-**調整訊息組合邏輯**
+### src/pages/Index.tsx
+- Header: Change `py-6` to `py-4 sm:py-6`
+- Header flex: Add `flex-col sm:flex-row gap-3` to allow stacking
+- Title: `text-xl sm:text-2xl`
+- Subtitle: Hide on mobile with `hidden sm:block`
+- Buttons: Use icon-only on mobile, add `sm:inline` to text spans
+- Main: Change `py-8` to `py-4 sm:py-8`
 
-```typescript
-// 組合訊息
-const greeting = config.greetingTemplate
-  .replace('{帳號}', account)
-  .replace('{起始日期}', startDate)
-  .replace('{結束日期}', endDate);
+### src/components/OrderResults.tsx
+- Stats: `text-2xl sm:text-3xl` for numbers
+- Summary padding: `p-4 sm:p-6`
+- Action buttons: Add `text-xs sm:text-sm` and use icon-only on mobile for less important actions
+- Status filter buttons: `text-xs` on mobile, `gap-2` instead of `gap-3`
 
-// 根據金額決定是否附加專屬提醒
-let extraReminder = '';
-if (total < config.lowThreshold) {
-  extraReminder = `\n\n${config.reminderBelowLow}`;
-} else if (total >= config.highThreshold) {
-  extraReminder = `\n\n${config.reminderAboveHigh}`;
-}
+### src/components/CustomerCard.tsx
+- Header layout: Change to `flex-col sm:flex-row` for the outer flex
+- Price: Move below on mobile, `text-xl sm:text-2xl`
+- Status Select: `w-[110px] sm:w-[130px]`
+- Inner flex (status + info): `flex-col sm:flex-row`
 
-message = `${greeting}\n${config.commonReminder}\n\n${orderDetails}\n${totalLine}${extraReminder}`;
-```
+### src/pages/SharedOrder.tsx
+- Same header pattern as Index: `py-4 sm:py-6`, `text-xl sm:text-2xl`
+- Stats: `text-2xl sm:text-3xl`
+- Summary padding: `p-4 sm:p-6`
+- Customer card header: `flex-col sm:flex-row`
+- Price: `text-xl sm:text-2xl`
 
-#### 2. 修改 `src/components/ConfigPanel.tsx`
+### src/components/OrderHistory.tsx
+- Session card header: `flex-col sm:flex-row` with gap
+- Price: `text-lg sm:text-xl`, move below on mobile
 
-**調整設定面板 UI**
-
-| 區塊 | 說明 |
-|------|------|
-| 通用提醒 | 新增一個大文字輸入框，讓使用者編輯所有客戶都會看到的基本提醒 |
-| 未滿 300 元專屬提醒 | 額外附加在訊息最後的提醒（關於最低消費） |
-| 滿 1500 元專屬提醒 | 額外附加在訊息最後的提醒（關於 9 折 VIP） |
-| 移除「300~1499元」區塊 | 因為這個區間只顯示通用提醒，不需要額外設定 |
-
-### 最終訊息範例
-
-**未滿 300 元的客戶會收到：**
-```
-親愛的小明您好，
-以上為您 0130~0201的得標明細。
-以下是新客戶的統一溫馨提醒：
-1. 越早結帳優惠越大！...
-2. 本週最後出貨日為週五...
-...
-
-110A103雪花肥牛品種玫瑰優惠98
-NT 150 元
-
-⚠️ 您好。因人力物力紙箱蝦皮抽成影響，本店最低消費為300元。請加購其他商品滿300元，方便出貨喔～
-```
-
-**滿 1500 元的客戶會收到：**
-```
-親愛的小明您好，
-以上為您 0130~0201的得標明細。
-以下是新客戶的統一溫馨提醒：
-...
-
-110A103雪花肥牛品種玫瑰優惠1500
-NT 1,500 元
-
-🎉 您好。您已經消費滿1500元，可獲得9折優惠券。請問您有9折VIP嗎？
-方便讓小編協助您使用蝦皮9折優惠券嗎？
-```
-
-**300~1499 元的客戶會收到：**
-```
-親愛的小明您好，
-以上為您 0130~0201的得標明細。
-以下是新客戶的統一溫馨提醒：
-...
-
-110A103雪花肥牛品種玫瑰優惠500
-NT 500 元
-```
-（沒有額外提醒）
-
-### 修改檔案清單
-
-| 檔案 | 修改內容 |
-|------|----------|
-| `src/lib/orderParser.ts` | 調整 ParseConfig 介面、更新 DEFAULT_CONFIG、修改訊息組合邏輯 |
-| `src/components/ConfigPanel.tsx` | 調整設定面板 UI，新增「通用提醒」、移除「300~1499元」區塊 |
+### src/components/ConfigPanel.tsx
+- Threshold grid: `grid-cols-1 sm:grid-cols-2`
 
