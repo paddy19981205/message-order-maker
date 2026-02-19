@@ -69,9 +69,9 @@ export function OrderHistory({ sessions, onLoadSession, onDeleteSession, onClose
         {sessions.map((session) => (
           <Card key={session.id} className="border-2">
             <CardHeader className="pb-3">
-              <div className="flex items-start justify-between">
+              <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4">
                 <div className="space-y-1">
-                  <CardTitle className="text-base font-bold">
+                  <CardTitle className="text-sm sm:text-base font-bold">
                     {format(new Date(session.created_at), "yyyy/MM/dd (EEEE) HH:mm", { locale: zhTW })}
                   </CardTitle>
                   <div className="flex gap-2 flex-wrap">
@@ -91,7 +91,7 @@ export function OrderHistory({ sessions, onLoadSession, onDeleteSession, onClose
                     </Badge>
                   </div>
                 </div>
-                <p className="text-xl font-bold font-mono">
+                <p className="text-lg sm:text-xl font-bold font-mono">
                   ${formatCurrency(session.total_amount)}
                 </p>
               </div>

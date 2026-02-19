@@ -79,7 +79,7 @@ export function ConfigPanel({ config, onChange }: ConfigPanelProps) {
           {/* 門檻設定 */}
           <div className="border-t-2 pt-4">
             <h3 className="font-bold text-sm mb-3">金額門檻設定</h3>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="lowThreshold">低門檻金額 (NT$)</Label>
                 <Input

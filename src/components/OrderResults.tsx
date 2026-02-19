@@ -160,82 +160,82 @@ export function OrderResults({
       )}
 
       {/* Summary stats */}
-      <div className="border-2 p-6 bg-secondary">
+      <div className="border-2 p-4 sm:p-6 bg-secondary">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           <div>
-            <p className="text-3xl font-bold font-mono">{customers.length}</p>
-            <p className="text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
+            <p className="text-2xl sm:text-3xl font-bold font-mono">{customers.length}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
           </div>
           <div>
-            <p className="text-3xl font-bold font-mono">{totalItems}</p>
-            <p className="text-sm text-muted-foreground uppercase tracking-wide">商品數</p>
+            <p className="text-2xl sm:text-3xl font-bold font-mono">{totalItems}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">商品數</p>
           </div>
           <div>
-            <p className="text-3xl font-bold font-mono">${formatCurrency(totalAmount)}</p>
-            <p className="text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
+            <p className="text-2xl sm:text-3xl font-bold font-mono">${formatCurrency(totalAmount)}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
           </div>
           <div>
-            <p className="text-3xl font-bold font-mono text-primary">
+            <p className="text-2xl sm:text-3xl font-bold font-mono text-primary">
               {statusCounts.notified || 0}/{customers.length}
             </p>
-            <p className="text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
+            <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
           </div>
         </div>
         
         {/* Status breakdown */}
-        <div className="mt-4 pt-4 border-t flex flex-wrap gap-3 justify-center">
+        <div className="mt-4 pt-4 border-t flex flex-wrap gap-2 justify-center">
           {STATUS_OPTIONS.map(option => (
             <button
               key={option.value}
               onClick={() => setStatusFilter(statusFilter === option.value ? 'all' : option.value)}
               className={cn(
-                "px-3 py-1 rounded border transition-all",
+                "px-2 sm:px-3 py-1 rounded border transition-all text-xs sm:text-sm",
                 option.color,
                 statusFilter === option.value && "ring-2 ring-primary ring-offset-1",
                 statusFilter !== 'all' && statusFilter !== option.value && "opacity-40"
               )}
             >
               <span className="font-mono font-bold">{statusCounts[option.value] || 0}</span>
-              <span className="ml-1 text-sm">{option.label}</span>
+              <span className="ml-1">{option.label}</span>
             </button>
           ))}
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="flex gap-2 sm:gap-3 flex-wrap">
         <Button 
           variant="outline" 
           onClick={onReset}
-          className="border-2"
+          className="border-2 text-xs sm:text-sm"
         >
-          <RotateCcw className="mr-2 h-4 w-4" />
-          重新輸入
+          <RotateCcw className="h-4 w-4" />
+          <span className="hidden sm:inline ml-2">重新輸入</span>
         </Button>
         <Button 
           variant="outline" 
           onClick={exportAll}
-          className="border-2"
+          className="border-2 text-xs sm:text-sm"
         >
-          <Download className="mr-2 h-4 w-4" />
-          匯出全部
+          <Download className="h-4 w-4" />
+          <span className="hidden sm:inline ml-2">匯出全部</span>
         </Button>
         <Button 
           variant="outline" 
           onClick={exportIssues}
-          className="border-2"
+          className="border-2 text-xs sm:text-sm"
           disabled={(statusCounts.issue || 0) + (statusCounts.not_found || 0) === 0}
         >
-          <Download className="mr-2 h-4 w-4" />
-          匯出問題訂單 ({(statusCounts.issue || 0) + (statusCounts.not_found || 0)})
+          <Download className="h-4 w-4" />
+          <span className="hidden sm:inline ml-2">匯出問題訂單 ({(statusCounts.issue || 0) + (statusCounts.not_found || 0)})</span>
         </Button>
         <Button 
           onClick={scrollToNextPending}
-          className="border-2"
+          className="border-2 text-xs sm:text-sm"
           disabled={(statusCounts.pending || 0) === 0}
         >
-          <ChevronDown className="mr-2 h-4 w-4" />
-          下一位待處理 ({statusCounts.pending || 0})
+          <ChevronDown className="h-4 w-4" />
+          <span className="ml-1 sm:ml-2">待處理 ({statusCounts.pending || 0})</span>
         </Button>
         {sessionId && (
           <>

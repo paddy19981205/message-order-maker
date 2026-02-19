@@ -35,7 +35,7 @@ function SharedCustomerCard({ customer, statusOption, isCompleted }: {
   return (
     <Card className={cn("border-2", isCompleted && "opacity-70")}>
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <CardTitle className="text-lg font-bold font-mono">{customer.account}</CardTitle>
@@ -49,7 +49,7 @@ function SharedCustomerCard({ customer, statusOption, isCompleted }: {
               <Badge variant="outline" className="border-2">{customer.items.length} 件商品</Badge>
             </div>
           </div>
-          <p className="text-2xl font-bold font-mono">${formatCurrency(customer.total)}</p>
+          <p className="text-xl sm:text-2xl font-bold font-mono">${formatCurrency(customer.total)}</p>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -142,16 +142,16 @@ const SharedOrder = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b-2 bg-secondary">
-        <div className="container py-6">
+        <div className="container py-4 sm:py-6">
           <div className="flex items-center gap-3">
             <div className="p-2 border-2 bg-primary text-primary-foreground">
               <Package className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold uppercase tracking-wide">
+              <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-wide">
                 訂單明細（分享檢視）
               </h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="hidden sm:block text-sm text-muted-foreground">
                 此為唯讀分享頁面
               </p>
             </div>
@@ -159,7 +159,7 @@ const SharedOrder = () => {
         </div>
       </header>
 
-      <main className="container py-8 space-y-6">
+      <main className="container py-4 sm:py-8 space-y-6">
         {session.date_range && (
           <div className="bg-muted/50 border-2 rounded-lg p-4">
             <div className="flex items-center gap-2">
@@ -173,42 +173,42 @@ const SharedOrder = () => {
         )}
 
         {/* Summary */}
-        <div className="border-2 p-6 bg-secondary">
+        <div className="border-2 p-4 sm:p-6 bg-secondary">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div>
-              <p className="text-3xl font-bold font-mono">{customers.length}</p>
-              <p className="text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
+              <p className="text-2xl sm:text-3xl font-bold font-mono">{customers.length}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">客戶數</p>
             </div>
             <div>
-              <p className="text-3xl font-bold font-mono">{totalItems}</p>
-              <p className="text-sm text-muted-foreground uppercase tracking-wide">商品數</p>
+              <p className="text-2xl sm:text-3xl font-bold font-mono">{totalItems}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">商品數</p>
             </div>
             <div>
-              <p className="text-3xl font-bold font-mono">${formatCurrency(totalAmount)}</p>
-              <p className="text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
+              <p className="text-2xl sm:text-3xl font-bold font-mono">${formatCurrency(totalAmount)}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">總金額</p>
             </div>
             <div>
-              <p className="text-3xl font-bold font-mono text-primary">
+              <p className="text-2xl sm:text-3xl font-bold font-mono text-primary">
                 {statusCounts.notified || 0}/{customers.length}
               </p>
-              <p className="text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
+              <p className="text-xs sm:text-sm text-muted-foreground uppercase tracking-wide">已通知</p>
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t flex flex-wrap gap-3 justify-center">
+          <div className="mt-4 pt-4 border-t flex flex-wrap gap-2 justify-center">
             {STATUS_OPTIONS.map(option => (
               <button
                 key={option.value}
                 onClick={() => setStatusFilter(statusFilter === option.value ? 'all' : option.value)}
                 className={cn(
-                  "px-3 py-1 rounded border transition-all",
+                  "px-2 sm:px-3 py-1 rounded border transition-all text-xs sm:text-sm",
                   option.color,
                   statusFilter === option.value && "ring-2 ring-primary ring-offset-1",
                   statusFilter !== 'all' && statusFilter !== option.value && "opacity-40"
                 )}
               >
                 <span className="font-mono font-bold">{statusCounts[option.value] || 0}</span>
-                <span className="ml-1 text-sm">{option.label}</span>
+                <span className="ml-1">{option.label}</span>
               </button>
             ))}
           </div>

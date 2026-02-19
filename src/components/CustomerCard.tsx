@@ -65,12 +65,12 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
       isCompleted && "opacity-70"
     )}>
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4">
+          <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 w-full sm:w-auto">
             {/* Status selector */}
             <div className="pt-1">
               <Select value={status} onValueChange={(val) => onStatusChange(val as CustomerStatus)}>
-                <SelectTrigger className="w-[130px] h-8 border-2 text-xs">
+                <SelectTrigger className="w-[110px] sm:w-[130px] h-8 border-2 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -119,8 +119,8 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
               </div>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-2xl font-bold font-mono">
+          <div className="text-left sm:text-right">
+            <p className="text-xl sm:text-2xl font-bold font-mono">
               ${formatCurrency(customer.total)}
             </p>
             <p className="text-sm text-muted-foreground">總金額</p>
