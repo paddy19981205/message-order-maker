@@ -3,7 +3,7 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X, ArrowUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MobileBottomBar } from "./MobileBottomBar";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
@@ -33,7 +33,14 @@ export function OrderResults({
   const [sharing, setSharing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState("");
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 400);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   
   useEffect(() => {
     setStatuses(initialStatuses);
@@ -339,6 +346,18 @@ export function OrderResults({
         onExportAll={exportAll}
         onScrollToTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       />
+
+      {/* Desktop floating scroll-to-top button */}
+      {showScrollTop && (
+        <Button
+          variant="outline"
+          size="icon"
+          className="hidden lg:flex fixed bottom-6 right-6 z-50 border-2 shadow-lg h-10 w-10"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp className="h-4 w-4" />
+        </Button>
+      )}
     </div>
   );
 }
