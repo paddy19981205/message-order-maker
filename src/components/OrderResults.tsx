@@ -280,7 +280,7 @@ export function OrderResults({
                   }
                 }
               }}
-              className="border-2"
+              className="border-2 text-xs sm:text-sm h-8 sm:h-10 px-2 sm:px-4"
               disabled={sharing}
             >
               {shareToken ? <Link className="mr-2 h-4 w-4" /> : <Share2 className="mr-2 h-4 w-4" />}
@@ -296,7 +296,7 @@ export function OrderResults({
                     toast.success('已停止分享');
                   }
                 }}
-                className="border-2 text-destructive hover:text-destructive"
+                className="border-2 text-destructive hover:text-destructive text-xs sm:text-sm h-8 sm:h-10 px-2 sm:px-4"
               >
                 <Unlink className="mr-2 h-4 w-4" />
                 停止分享
