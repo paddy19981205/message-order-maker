@@ -3,7 +3,8 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { MobileBottomBar } from "./MobileBottomBar";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { generateShareToken, removeShareToken, getShareUrl } from "@/lib/orderSharing";
@@ -31,6 +32,7 @@ export function OrderResults({
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState("");
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   
   useEffect(() => {
@@ -203,6 +205,25 @@ export function OrderResults({
         </div>
       </div>
 
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="搜尋客戶帳號..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-9 pr-9 border-2"
+        />
+        {searchQuery && (
+          <button
+            onClick={() => setSearchQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
       {/* Actions */}
       <div className="flex gap-1.5 sm:gap-3 flex-wrap">
         <Button 
@@ -288,7 +309,11 @@ export function OrderResults({
       {/* Customer cards - single column */}
       <div className="grid gap-4 pb-16 lg:pb-0">
         {customers
-          .filter(c => statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter)
+          .filter(c => {
+            const matchesStatus = statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter;
+            const matchesSearch = !searchQuery || c.account.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchesStatus && matchesSearch;
+          })
           .map((customer) => (
           <div 
             key={customer.account}
