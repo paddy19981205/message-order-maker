@@ -3,7 +3,7 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, Filter } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning } from "lucide-react";
 import { MobileBottomBar } from "./MobileBottomBar";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { generateShareToken, removeShareToken, getShareUrl } from "@/lib/orderSharing";
@@ -204,39 +204,39 @@ export function OrderResults({
       </div>
 
       {/* Actions */}
-      <div className="flex gap-2 sm:gap-3 flex-wrap">
+      <div className="flex gap-1.5 sm:gap-3 flex-wrap">
         <Button 
           variant="outline" 
           onClick={onReset}
-          className="border-2 text-xs sm:text-sm"
+          className="border-2 text-xs sm:text-sm h-8 sm:h-10 px-2 sm:px-4"
         >
-          <RotateCcw className="h-4 w-4" />
-          <span className="hidden sm:inline ml-2">重新輸入</span>
+          <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span className="ml-1">重新輸入</span>
         </Button>
         <Button 
           variant="outline" 
           onClick={exportAll}
-          className="border-2 text-xs sm:text-sm"
+          className="border-2 text-xs sm:text-sm h-8 sm:h-10 px-2 sm:px-4"
         >
-          <Download className="h-4 w-4" />
-          <span className="hidden sm:inline ml-2">匯出全部</span>
+          <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span className="ml-1">匯出全部</span>
         </Button>
         <Button 
           variant="outline" 
           onClick={exportIssues}
-          className="border-2 text-xs sm:text-sm"
+          className="border-2 text-xs sm:text-sm h-8 sm:h-10 px-2 sm:px-4"
           disabled={(statusCounts.issue || 0) + (statusCounts.not_found || 0) === 0}
         >
-          <Download className="h-4 w-4" />
-          <span className="hidden sm:inline ml-2">匯出問題訂單 ({(statusCounts.issue || 0) + (statusCounts.not_found || 0)})</span>
+          <FileWarning className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span className="ml-1">問題 ({(statusCounts.issue || 0) + (statusCounts.not_found || 0)})</span>
         </Button>
         <Button 
           onClick={scrollToNextPending}
-          className="border-2 text-xs sm:text-sm"
+          className="border-2 text-xs sm:text-sm h-8 sm:h-10 px-2 sm:px-4"
           disabled={(statusCounts.pending || 0) === 0}
         >
-          <ChevronDown className="h-4 w-4" />
-          <span className="ml-1 sm:ml-2">待處理 ({statusCounts.pending || 0})</span>
+          <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span className="ml-1">待處理 ({statusCounts.pending || 0})</span>
         </Button>
         {sessionId && (
           <>
