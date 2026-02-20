@@ -17,7 +17,7 @@ export function MobileBottomBar({
   onScrollToTop,
 }: MobileBottomBarProps) {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden border-t-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="flex items-center justify-around py-2 px-2 gap-1">
         <Button
           variant="ghost"
