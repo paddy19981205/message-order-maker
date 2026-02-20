@@ -286,7 +286,7 @@ export function OrderResults({
       </div>
 
       {/* Customer cards - single column */}
-      <div className="grid gap-4 pb-16 sm:pb-0">
+      <div className="grid gap-4 pb-16 md:pb-0">
         {customers
           .filter(c => statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter)
           .map((customer) => (
