@@ -5,7 +5,7 @@ import { parseItemsFromMessage, formatCurrency, CustomerOrder } from "@/lib/orde
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, Calendar, Loader2, AlertCircle, Copy, Check } from "lucide-react";
+import { Package, Calendar, Loader2, AlertCircle, Copy, Check, ChevronDown, ArrowUp } from "lucide-react";
 import { STATUS_OPTIONS, CustomerStatus } from "@/lib/orderStorage";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -215,7 +215,7 @@ const SharedOrder = () => {
         </div>
 
         {/* Customer cards (read-only) */}
-        <div className="grid gap-4">
+        <div className="grid gap-4 pb-16 lg:pb-0">
           {customers
             .filter(c => statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter)
             .map((customer) => {
@@ -224,18 +224,53 @@ const SharedOrder = () => {
             const isCompleted = status !== 'pending';
 
             return (
-              <SharedCustomerCard
-                key={customer.account}
-                customer={customer}
-                statusOption={statusOption}
-                isCompleted={isCompleted}
-              />
+              <div key={customer.account} data-account={customer.account}>
+                <SharedCustomerCard
+                  customer={customer}
+                  statusOption={statusOption}
+                  isCompleted={isCompleted}
+                />
+              </div>
             );
           })}
         </div>
       </main>
 
-      <footer className="border-t-2 bg-muted mt-auto">
+      {/* Mobile/Tablet sticky bottom bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden border-t-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="flex items-center justify-around py-2 px-2 gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex-1 flex-col h-auto py-1.5 gap-0.5 text-xs"
+            onClick={() => {
+              const pending = customers.filter(c => (statuses.get(c.account) || 'pending') === 'pending');
+              if (pending.length === 0) {
+                toast.info('所有客戶都已處理完成！');
+                return;
+              }
+              const el = document.querySelector(`[data-account="${pending[0].account}"]`);
+              el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              toast.success(`跳至 ${pending[0].account}（剩餘 ${pending.length} 位）`);
+            }}
+            disabled={(statusCounts.pending || 0) === 0}
+          >
+            <ChevronDown className="h-4 w-4" />
+            <span>待處理 ({statusCounts.pending || 0})</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex-1 flex-col h-auto py-1.5 gap-0.5 text-xs"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            <ArrowUp className="h-4 w-4" />
+            <span>回頂部</span>
+          </Button>
+        </div>
+      </div>
+
+      <footer className={cn("border-t-2 bg-muted mt-auto hidden lg:block")}>
         <div className="container py-4 text-center text-sm text-muted-foreground">
           訂單整理工具 • 分享檢視
         </div>
