@@ -4,6 +4,7 @@ import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, Filter } from "lucide-react";
+import { MobileBottomBar } from "./MobileBottomBar";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { generateShareToken, removeShareToken, getShareUrl } from "@/lib/orderSharing";
 import { toast } from "sonner";
@@ -285,7 +286,7 @@ export function OrderResults({
       </div>
 
       {/* Customer cards - single column */}
-      <div className="grid gap-4">
+      <div className="grid gap-4 pb-16 sm:pb-0">
         {customers
           .filter(c => statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter)
           .map((customer) => (
@@ -304,6 +305,15 @@ export function OrderResults({
           </div>
         ))}
       </div>
+
+      {/* Mobile sticky bottom bar */}
+      <MobileBottomBar
+        pendingCount={statusCounts.pending || 0}
+        onScrollToNextPending={scrollToNextPending}
+        onReset={onReset}
+        onExportAll={exportAll}
+        onScrollToTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
     </div>
   );
 }

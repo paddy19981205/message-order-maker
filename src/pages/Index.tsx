@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { parseItemsFromMessage } from "@/lib/orderParser";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { OrderInput } from "@/components/OrderInput";
 import { OrderResults } from "@/components/OrderResults";
@@ -199,8 +200,8 @@ const Index = () => {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t-2 bg-muted mt-auto">
+      {/* Footer - hidden on mobile when showing results (bottom bar replaces it) */}
+      <footer className={cn("border-t-2 bg-muted mt-auto", hasProcessed && "hidden sm:block")}>
         <div className="container py-4 text-center text-sm text-muted-foreground">
           v1.0 • 快速將拍賣訂單轉換為客戶通知
         </div>
