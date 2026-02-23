@@ -29,12 +29,11 @@ const Switch = React.forwardRef<
       className={cn(
         // 基礎樣式
         "pointer-events-none block h-5 w-5 rounded-full bg-background",
-        // 陰影（checked 時更明顯）
-        "shadow-md data-[state=checked]:shadow-lg",
-        // 滑動 + 微縮放效果
-        "transition-all duration-200 ease-in-out",
+        // 固定陰影，不做變化
+        "shadow-md",
+        // 只做位移動畫
+        "transition-transform duration-200 ease-in-out",
         "data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0",
-        "data-[state=checked]:scale-105",
       )}
     />
   </SwitchPrimitives.Root>
