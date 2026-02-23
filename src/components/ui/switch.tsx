@@ -12,8 +12,8 @@ const Switch = React.forwardRef<
       // 基礎佈局
       "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full",
       // 邊框與背景
-      "border-2 border-transparent",
-      "data-[state=checked]:bg-primary data-[state=unchecked]:bg-input",
+      "border-2 border-input",
+      "data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted",
       // 過渡動畫
       "transition-colors duration-200 ease-in-out",
       // Focus 狀態
@@ -28,9 +28,7 @@ const Switch = React.forwardRef<
     <SwitchPrimitives.Thumb
       className={cn(
         // 基礎樣式
-        "pointer-events-none block h-5 w-5 rounded-full bg-background",
-        // 固定陰影，不做變化
-        "shadow-md",
+        "pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm",
         // 只做位移動畫
         "transition-transform duration-200 ease-in-out",
         "data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0",
