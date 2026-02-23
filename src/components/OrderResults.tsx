@@ -219,7 +219,11 @@ export function OrderResults({
         <Bot className="h-4 w-4 text-muted-foreground" />
         <Switch checked={automationMode} onCheckedChange={(val) => {
           setAutomationMode(val);
-          if (val) setStatusFilter('pending');
+          if (val) {
+            setStatusFilter('pending');
+          } else {
+            setStatusFilter('all');
+          }
         }} />
         <span className="text-sm font-medium">自動化模式</span>
         {automationMode && <Badge variant="secondary" className="border">僅顯示待處理</Badge>}
