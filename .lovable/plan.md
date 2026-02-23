@@ -1,80 +1,73 @@
 
 
-# Mobile Optimization Plan
+## AI 瀏覽器自動化 UI/UX 優化
 
-This plan covers optimizing all pages and components for mobile devices, ensuring a comfortable experience on small screens.
+### 背景
+你將使用 Comet 等 AI 瀏覽器工具自動化通知流程。目前流程是：**複製帳號 → 搜尋用戶 → 複製通知訊息 → 貼上**。以下優化將讓 AI 瀏覽器更容易辨識和操作元素。
 
-## Changes Overview
+### 優化項目
 
-### 1. Index Page Header (src/pages/Index.tsx)
-- Reduce header padding on mobile
-- Stack the title and action buttons vertically on small screens
-- Make the title smaller on mobile (text-xl instead of text-2xl)
-- Hide button text on mobile, show only icons for "History" and "Logout" buttons
-- Reduce container padding
+#### 1. 為所有可操作元素加上 `data-testid` 屬性
+AI 瀏覽器靠選擇器定位元素，加上穩定的 `data-testid` 可大幅提升準確度與速度。
 
-### 2. Order Results (src/components/OrderResults.tsx)
-- Make summary stats use smaller text on mobile (text-2xl instead of text-3xl)
-- Reduce summary section padding on mobile
-- Make action buttons stack vertically or wrap better on small screens with smaller text
-- Use icon-only buttons on mobile for secondary actions
+- 每張 CustomerCard 加上 `data-testid="customer-card-{account}"`
+- 複製帳號按鈕：`data-testid="copy-account-{account}"`
+- 複製通知訊息按鈕：`data-testid="copy-message-{account}"`
+- 狀態選擇器：`data-testid="status-select-{account}"`
+- 帳號文字：`data-testid="account-name-{account}"`
 
-### 3. Customer Card (src/components/CustomerCard.tsx)
-- Stack the status selector and account info vertically on mobile
-- Move the price below the account info on mobile instead of side-by-side
-- Make the status Select narrower on mobile
-- Ensure item details text doesn't overflow
+#### 2. 新增「自動化模式」按鈕列
+在頁面頂部加一個「自動化模式」開關，開啟後：
+- 自動篩選只顯示「待處理」的客戶
+- 每張卡片顯示一個醒目的「一鍵複製帳號」按鈕（大按鈕，方便 AI 點擊）
+- 複製帳號後，「複製通知訊息」按鈕會高亮閃爍提示下一步
+- 複製通知訊息後，自動標記「已通知」並滾動到下一位
 
-### 4. Shared Order Page (src/pages/SharedOrder.tsx)
-- Same header optimizations as Index page
-- Same summary stats sizing as OrderResults
-- Customer cards: stack layout vertically on mobile
+#### 3. 帳號文字直接可選取
+目前帳號旁有小的複製按鈕，AI 瀏覽器不易點到。優化為：
+- 帳號文字本身加上 `cursor-pointer` 點擊即複製
+- 複製成功後顯示明顯的綠色勾勾反饋
 
-### 5. Order History (src/components/OrderHistory.tsx)
-- Stack session card header content vertically on mobile
-- Move the price below the date/badges on mobile
+#### 4. 新增順序工作流指示器
+在每張卡片上顯示當前是第幾位待處理（如「3/12」），讓 AI 瀏覽器能確認進度。
 
-### 6. Date Range Selector (src/components/DateRangeSelector.tsx)
-- Already uses `flex-col sm:flex-row` -- mostly fine, minor padding adjustments
+### 技術細節
 
-### 7. Config Panel (src/components/ConfigPanel.tsx)
-- Make the threshold inputs stack vertically on mobile (grid-cols-1 on small screens)
+**修改檔案：**
+- `src/components/CustomerCard.tsx` — 加 data-testid、帳號點擊複製、步驟指示
+- `src/components/OrderResults.tsx` — 加自動化模式開關、傳遞序號資訊
+- `src/lib/orderStorage.ts` — 若需要，新增 automationMode 的持久化（可選）
 
----
+**CustomerCard 新增 props：**
+```typescript
+interface CustomerCardProps {
+  customer: CustomerOrder;
+  status: CustomerStatus;
+  onStatusChange: (status: CustomerStatus) => void;
+  onCopyComplete?: () => void;
+  queuePosition?: number;  // 新增：在待處理佇列中的位置
+  queueTotal?: number;     // 新增：待處理總數
+}
+```
 
-## Technical Details
+**data-testid 範例：**
+```tsx
+<Card data-testid={`customer-card-${customer.account}`}>
+  <Button data-testid={`copy-account-${customer.account}`} onClick={copyAccount}>
+    複製帳號
+  </Button>
+  <Button data-testid={`copy-message-${customer.account}`} onClick={copyToClipboard}>
+    複製通知訊息
+  </Button>
+</Card>
+```
 
-### src/pages/Index.tsx
-- Header: Change `py-6` to `py-4 sm:py-6`
-- Header flex: Add `flex-col sm:flex-row gap-3` to allow stacking
-- Title: `text-xl sm:text-2xl`
-- Subtitle: Hide on mobile with `hidden sm:block`
-- Buttons: Use icon-only on mobile, add `sm:inline` to text spans
-- Main: Change `py-8` to `py-4 sm:py-8`
-
-### src/components/OrderResults.tsx
-- Stats: `text-2xl sm:text-3xl` for numbers
-- Summary padding: `p-4 sm:p-6`
-- Action buttons: Add `text-xs sm:text-sm` and use icon-only on mobile for less important actions
-- Status filter buttons: `text-xs` on mobile, `gap-2` instead of `gap-3`
-
-### src/components/CustomerCard.tsx
-- Header layout: Change to `flex-col sm:flex-row` for the outer flex
-- Price: Move below on mobile, `text-xl sm:text-2xl`
-- Status Select: `w-[110px] sm:w-[130px]`
-- Inner flex (status + info): `flex-col sm:flex-row`
-
-### src/pages/SharedOrder.tsx
-- Same header pattern as Index: `py-4 sm:py-6`, `text-xl sm:text-2xl`
-- Stats: `text-2xl sm:text-3xl`
-- Summary padding: `p-4 sm:p-6`
-- Customer card header: `flex-col sm:flex-row`
-- Price: `text-xl sm:text-2xl`
-
-### src/components/OrderHistory.tsx
-- Session card header: `flex-col sm:flex-row` with gap
-- Price: `text-lg sm:text-xl`, move below on mobile
-
-### src/components/ConfigPanel.tsx
-- Threshold grid: `grid-cols-1 sm:grid-cols-2`
+**自動化模式 UI：**
+```tsx
+<div className="flex items-center gap-2">
+  <Switch checked={automationMode} onCheckedChange={setAutomationMode} />
+  <span>自動化模式</span>
+  {automationMode && <Badge>僅顯示待處理</Badge>}
+</div>
+```
 
