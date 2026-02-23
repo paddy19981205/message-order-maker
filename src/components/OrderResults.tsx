@@ -3,8 +3,9 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X, ArrowUp } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X, ArrowUp, Bot } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { MobileBottomBar } from "./MobileBottomBar";
 import { CustomerStatus, STATUS_OPTIONS } from "@/lib/orderStorage";
 import { generateShareToken, removeShareToken, getShareUrl } from "@/lib/orderSharing";
@@ -34,6 +35,7 @@ export function OrderResults({
   const [statusFilter, setStatusFilter] = useState<CustomerStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState("");
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [automationMode, setAutomationMode] = useState(false);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => {
@@ -212,6 +214,17 @@ export function OrderResults({
         </div>
       </div>
 
+      {/* Automation mode toggle */}
+      <div className="flex items-center gap-3 border-2 rounded-lg p-3 bg-muted/30" data-testid="automation-mode-toggle">
+        <Bot className="h-4 w-4 text-muted-foreground" />
+        <Switch checked={automationMode} onCheckedChange={(val) => {
+          setAutomationMode(val);
+          if (val) setStatusFilter('pending');
+        }} />
+        <span className="text-sm font-medium">自動化模式</span>
+        {automationMode && <Badge variant="secondary" className="border">僅顯示待處理</Badge>}
+      </div>
+
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -220,6 +233,7 @@ export function OrderResults({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9 pr-9 border-2"
+          data-testid="search-account"
         />
         {searchQuery && (
           <button
@@ -315,27 +329,38 @@ export function OrderResults({
 
       {/* Customer cards - single column */}
       <div className="grid gap-4 pb-16 lg:pb-0">
-        {customers
-          .filter(c => {
-            const matchesStatus = statusFilter === 'all' || (statuses.get(c.account) || 'pending') === statusFilter;
+        {(() => {
+          const filtered = customers.filter(c => {
+            const s = statuses.get(c.account) || 'pending';
+            const matchesStatus = automationMode ? s === 'pending' : (statusFilter === 'all' || s === statusFilter);
             const matchesSearch = !searchQuery || c.account.toLowerCase().includes(searchQuery.toLowerCase());
             return matchesStatus && matchesSearch;
-          })
-          .map((customer) => (
-          <div 
-            key={customer.account}
-            ref={(el) => {
-              if (el) cardRefs.current.set(customer.account, el);
-            }}
-          >
-            <CustomerCard 
-              customer={customer}
-              status={statuses.get(customer.account) || 'pending'}
-              onStatusChange={(status) => handleStatusChange(customer.account, status)}
-              onCopyComplete={() => handleCopyComplete(customer.account)}
-            />
-          </div>
-        ))}
+          });
+          const pendingList = filtered.filter(c => (statuses.get(c.account) || 'pending') === 'pending');
+          const pendingTotal = pendingList.length;
+
+          return filtered.map((customer) => {
+            const pendingIdx = pendingList.findIndex(c => c.account === customer.account);
+            return (
+              <div 
+                key={customer.account}
+                ref={(el) => {
+                  if (el) cardRefs.current.set(customer.account, el);
+                }}
+              >
+                <CustomerCard 
+                  customer={customer}
+                  status={statuses.get(customer.account) || 'pending'}
+                  onStatusChange={(status) => handleStatusChange(customer.account, status)}
+                  onCopyComplete={() => handleCopyComplete(customer.account)}
+                  automationMode={automationMode}
+                  queuePosition={pendingIdx >= 0 ? pendingIdx + 1 : undefined}
+                  queueTotal={pendingIdx >= 0 ? pendingTotal : undefined}
+                />
+              </div>
+            );
+          });
+        })()}
       </div>
 
       {/* Mobile sticky bottom bar */}

@@ -20,9 +20,15 @@ interface CustomerCardProps {
   status: CustomerStatus;
   onStatusChange: (status: CustomerStatus) => void;
   onCopyComplete?: () => void;
+  automationMode?: boolean;
+  queuePosition?: number;
+  queueTotal?: number;
 }
 
-export function CustomerCard({ customer, status, onStatusChange, onCopyComplete }: CustomerCardProps) {
+export function CustomerCard({ 
+  customer, status, onStatusChange, onCopyComplete,
+  automationMode = false, queuePosition, queueTotal 
+}: CustomerCardProps) {
   const [copied, setCopied] = useState(false);
   const [accountCopied, setAccountCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -33,7 +39,6 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       
-      // 如果目前是待處理狀態，自動標記為已通知並跳到下一位
       if (status === 'pending') {
         onStatusChange('notified');
         onCopyComplete?.();
@@ -59,18 +64,44 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
   const currentStatusOption = STATUS_OPTIONS.find(s => s.value === status) || STATUS_OPTIONS[0];
   const isCompleted = status !== 'pending';
 
+  // In automation mode, show flashing copy-message button after account is copied
+  const showMessageHighlight = automationMode && accountCopied;
+
   return (
-    <Card className={cn(
-      "border-2 shadow-sm hover:shadow-md transition-all",
-      isCompleted && "opacity-70"
-    )}>
+    <Card 
+      data-testid={`customer-card-${customer.account}`}
+      className={cn(
+        "border-2 shadow-sm hover:shadow-md transition-all",
+        isCompleted && "opacity-70"
+      )}
+    >
       <CardHeader className="pb-3">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-3 sm:gap-4">
           <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 w-full sm:w-auto">
+            {/* Queue position indicator */}
+            {queuePosition != null && queueTotal != null && (
+              <div className="pt-1">
+                <Badge 
+                  variant="outline" 
+                  className="border-2 font-mono text-xs"
+                  data-testid={`queue-position-${customer.account}`}
+                >
+                  {queuePosition}/{queueTotal}
+                </Badge>
+              </div>
+            )}
+
             {/* Status selector */}
             <div className="pt-1">
-              <Select value={status} onValueChange={(val) => onStatusChange(val as CustomerStatus)}>
-                <SelectTrigger className="w-[110px] sm:w-[130px] h-8 border-2 text-xs">
+              <Select 
+                value={status} 
+                onValueChange={(val) => onStatusChange(val as CustomerStatus)}
+                data-testid={`status-select-${customer.account}`}
+              >
+                <SelectTrigger 
+                  className="w-[110px] sm:w-[130px] h-8 border-2 text-xs"
+                  data-testid={`status-select-${customer.account}`}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -87,24 +118,20 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
             
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <CardTitle className={cn(
-                  "text-lg font-bold font-mono",
-                  isCompleted && status !== 'notified' && "text-muted-foreground"
-                )}>
+                <CardTitle 
+                  className={cn(
+                    "text-lg font-bold font-mono cursor-pointer hover:text-primary transition-colors",
+                    isCompleted && status !== 'notified' && "text-muted-foreground"
+                  )}
+                  onClick={copyAccount}
+                  data-testid={`account-name-${customer.account}`}
+                  title="點擊複製帳號"
+                >
                   {customer.account}
                 </CardTitle>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-6 w-6"
-                  onClick={copyAccount}
-                >
-                  {accountCopied ? (
-                    <Check className="h-3 w-3 text-green-600" />
-                  ) : (
-                    <Copy className="h-3 w-3 text-muted-foreground" />
-                  )}
-                </Button>
+                {accountCopied && (
+                  <Check className="h-4 w-4 text-green-600" data-testid={`account-copied-${customer.account}`} />
+                )}
               </div>
               <div className="flex gap-2 flex-wrap">
                 <Badge variant="secondary" className="border font-mono">
@@ -129,6 +156,19 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
       </CardHeader>
       
       <CardContent className="space-y-4">
+        {/* Automation mode: large copy-account button */}
+        {automationMode && !accountCopied && (
+          <Button
+            onClick={copyAccount}
+            variant="outline"
+            className="w-full h-12 border-2 text-base font-bold"
+            data-testid={`copy-account-${customer.account}`}
+          >
+            <Copy className="mr-2 h-5 w-5" />
+            複製帳號：{customer.account}
+          </Button>
+        )}
+
         {/* Order items preview */}
         <div className="space-y-1">
           <button 
@@ -159,11 +199,15 @@ export function CustomerCard({ customer, status, onStatusChange, onCopyComplete 
           )}
         </div>
 
-        {/* Copy button */}
+        {/* Copy message button */}
         <Button 
           onClick={copyToClipboard}
-          className="w-full border-2 font-bold uppercase tracking-wide"
+          className={cn(
+            "w-full border-2 font-bold uppercase tracking-wide",
+            showMessageHighlight && "animate-pulse ring-2 ring-primary ring-offset-2"
+          )}
           variant={copied ? "secondary" : "default"}
+          data-testid={`copy-message-${customer.account}`}
         >
           {copied ? (
             <>
