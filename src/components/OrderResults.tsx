@@ -3,7 +3,7 @@ import { CustomerOrder, formatCurrency } from "@/lib/orderParser";
 import { CustomerCard } from "./CustomerCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X, ArrowUp, Bot } from "lucide-react";
+import { Download, RotateCcw, ChevronDown, Calendar, Share2, Link, Unlink, FileWarning, Search, X, ArrowUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { MobileBottomBar } from "./MobileBottomBar";
@@ -216,7 +216,6 @@ export function OrderResults({
 
       {/* Automation mode toggle */}
       <div className="flex items-center gap-3 border-2 rounded-lg p-3 bg-muted/30" data-testid="automation-mode-toggle">
-        <Bot className="h-4 w-4 text-muted-foreground" />
         <Switch checked={automationMode} onCheckedChange={(val) => {
           setAutomationMode(val);
           if (val) {
